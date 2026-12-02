@@ -129,11 +129,6 @@ namespace dssp::runtime {
                     continue;
                 }
 
-                if (desc.DedicatedVideoMemory < kMinGpuVramBytes) {
-                    log.stdcTrace("Excluding DXGI adapter %1 with %2 bytes of VRAM (minimum %3)", adapterIndex, desc.DedicatedVideoMemory, kMinGpuVramBytes);
-                    continue;
-                }
-
                 log.stdcTrace("Discovered DirectML adapter %1 with %2 bytes of VRAM", adapterIndex, desc.DedicatedVideoMemory);
 
                 gpus.push_back(createGpuDataFromDesc(desc, adapterIndex));

@@ -114,16 +114,8 @@ $arguments = @(
 )
 & cmake @arguments | Out-Host
 if ($LASTEXITCODE -ne 0) { throw 'CMake configure failed' }
-if ($CCache) {
-    & ccache --zero-stats | Out-Host
-    if ($LASTEXITCODE -ne 0) { throw 'CCache statistics reset failed' }
-}
 & cmake --build $buildPath --config RelWithDebInfo --parallel | Out-Host
 if ($LASTEXITCODE -ne 0) { throw 'CMake build failed' }
-if ($CCache) {
-    & ccache --show-stats | Out-Host
-    if ($LASTEXITCODE -ne 0) { throw 'CCache statistics retrieval failed' }
-}
 & cmake --install $buildPath --config RelWithDebInfo | Out-Host
 if ($LASTEXITCODE -ne 0) { throw 'CMake install failed' }
 
@@ -131,6 +123,9 @@ if ($LASTEXITCODE -ne 0) { throw 'CMake install failed' }
 # executable's dependencies with the same qmsetup deployment tool.
 $qmcorecmd = Join-Path $dependencies ($IsWindows ? 'tools/qmsetup/qmcorecmd.exe' : 'tools/qmsetup/qmcorecmd')
 $executable = Join-Path $installPath ($IsWindows ? 'bin/dssp.exe' : 'bin/dssp')
+if (-not (Test-Path -LiteralPath $executable -PathType Leaf)) {
+    throw "Installed executable is missing: $executable"
+}
 $deployDir = Join-Path $installPath ($IsWindows ? 'bin' : 'lib')
 & $qmcorecmd deploy --standard --force `
     --linkdir $deployDir --linkdir $runtimeDir --out $deployDir $executable | Out-Host
@@ -157,4 +152,5 @@ Write-Output @{
     Semver = $semver
     ArtifactFileBase = $artifactFileBase
     InstallerFileBase = $installerFileBase
+    VcpkgInstalledTripletDir = $dependencies
 }

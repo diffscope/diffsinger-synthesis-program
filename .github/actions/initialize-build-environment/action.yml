@@ -1,6 +1,11 @@
 name: Initialize build environment
 description: Install compilers, build tools, and system dependencies
 
+inputs:
+  use-ccache:
+    description: Enable ccache for the build
+    default: 'true'
+
 runs:
   using: composite
   steps:
@@ -44,8 +49,25 @@ runs:
       run: |
         sudo apt-get update
         sudo apt-get install -y \
-          build-essential gcc-14 g++-14 ninja-build ccache patchelf zip unzip curl tar xz-utils file binutils \
+          build-essential gcc-14 g++-14 ninja-build patchelf zip unzip curl tar xz-utils file binutils \
           autoconf autoconf-archive automake libtool libltdl-dev pkg-config \
           bison flex libmagic-dev
         echo 'CC=gcc-14' >> "$GITHUB_ENV"
         echo 'CXX=g++-14' >> "$GITHUB_ENV"
+
+    - name: Install ccache on Ubuntu
+      if: runner.os == 'Linux' && inputs.use-ccache == 'true'
+      shell: bash
+      run: |
+        version=4.14.2
+        archive="ccache-${version}-linux-x86_64-musl-static.tar.gz"
+        destination="$(mktemp -d "${RUNNER_TEMP}/ccache.XXXXXX")"
+        curl --fail --silent --show-error --location \
+          "https://github.com/ccache/ccache/releases/download/v${version}/${archive}" \
+          --output "${destination}/${archive}"
+        printf '%s  %s\n' d540ba01f160addbd3dd5e18eda9bd34005591b095c09ac8ae9d0a1b655e7ef5 \
+          "${destination}/${archive}" | sha256sum --check
+        tar -xzf "${destination}/${archive}" -C "${destination}"
+        executable="$(find "${destination}" -type f -name ccache -print -quit)"
+        test -x "${executable}"
+        dirname "${executable}" >> "${GITHUB_PATH}"

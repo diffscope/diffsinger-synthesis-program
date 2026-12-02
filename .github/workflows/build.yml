@@ -17,7 +17,21 @@ on:
         default: true
       use_ccache:
         type: boolean
+        default: true
+      sign_macos:
+        type: boolean
         default: false
+    secrets:
+      MACOS_APPLICATION_P12_BASE64:
+        required: false
+      MACOS_APPLICATION_P12_PASSWORD:
+        required: false
+      MACOS_NOTARY_KEY:
+        required: false
+      MACOS_NOTARY_KEY_ID:
+        required: false
+      MACOS_NOTARY_ISSUER_ID:
+        required: false
     outputs:
       semver:
         value: ${{ jobs.Prepare.outputs.semver }}
@@ -75,14 +89,15 @@ jobs:
       MACOSX_DEPLOYMENT_TARGET: '13.3'
       BUILD_DIR: ${{ github.workspace }}/build/build
       INSTALL_DIR: ${{ github.workspace }}/build/install
-      CCACHE_DIR: ${{ github.workspace }}/build/ccache
+      CCACHE_DIRECTORY: ${{ github.workspace }}/build/ccache
+      CCACHE_MAXSIZE: '0'
       BUILD_TYPE: ${{ inputs.build_type }}
       VERSION_IDENTIFIER: ${{ needs.Prepare.outputs.version_identifier }}
       EXPECTED_SEMVER: ${{ needs.Prepare.outputs.semver }}
       ARTIFACT_PLATFORM: ${{ matrix.platform }}
       ARTIFACT_ARCH: ${{ matrix.arch }}
       ARCHIVE_EXTENSION: ${{ matrix.platform == 'Windows' && 'zip' || 'tar.xz' }}
-      USE_CCACHE: ${{ inputs.build_type != 'nightly' && inputs.use_cache && inputs.use_ccache }}
+      USE_CCACHE: ${{ inputs.use_cache && inputs.use_ccache }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -91,6 +106,8 @@ jobs:
 
       - name: Initialize build environment
         uses: ./.github/actions/initialize-build-environment
+        with:
+          use-ccache: ${{ env.USE_CCACHE }}
 
       - name: Initialize vcpkg
         id: vcpkg
@@ -98,18 +115,18 @@ jobs:
         env:
           VCPKG_KEEP_ENV_VARS: VCPKG_BUILD_TYPE;MACOSX_DEPLOYMENT_TARGET;CC;CXX
         with:
-          cache: ${{ inputs.build_type != 'nightly' && inputs.use_cache }}
+          cache: ${{ inputs.use_cache }}
 
-      - name: Restore CCache cache
-        if: inputs.build_type != 'nightly' && inputs.use_cache && inputs.use_ccache
-        uses: actions/cache/restore@v4
+      - name: Restore ccache
+        id: restore_ccache
+        if: inputs.use_cache && inputs.use_ccache
+        uses: diffscope/catalogs/actions/restore-ccache@main
         with:
-          path: ${{ env.CCACHE_DIR }}
-          key: ${{ runner.os }}-ccache-${{ inputs.source_sha }}
-          restore-keys: |
-            ${{ runner.os }}-ccache-
+          cache-directory: ${{ env.CCACHE_DIRECTORY }}
+          environment: ${{ matrix.os }}-${{ matrix.arch }}
 
       - name: Build and install
+        id: build
         env:
           VCPKG_ROOT_DIR: ${{ steps.vcpkg.outputs.vcpkg-root }}
         run: |
@@ -133,46 +150,92 @@ jobs:
           "APPLICATION_SEMVER=$($output.Semver)" >> $env:GITHUB_ENV
           "APPLICATION_DISPLAY_NAME=$($output.ApplicationDisplayName)" >> $env:GITHUB_ENV
           "APPLICATION_NAME=$($output.ApplicationName)" >> $env:GITHUB_ENV
+          "vcpkg_triplet_dir=$($output.VcpkgInstalledTripletDir)" >> $env:GITHUB_OUTPUT
 
-      - name: Save CCache cache
-        if: inputs.build_type != 'nightly' && inputs.use_cache && inputs.use_ccache
-        uses: actions/cache/save@v4
+      - name: Report ccache statistics and save snapshot
+        if: ${{ !cancelled() && steps.restore_ccache.outcome == 'success' }}
+        uses: diffscope/catalogs/actions/save-ccache@main
         with:
-          path: ${{ env.CCACHE_DIR }}
-          key: ${{ runner.os }}-ccache-${{ inputs.source_sha }}
+          cache-directory: ${{ env.CCACHE_DIRECTORY }}
+          cache-key: ${{ steps.restore_ccache.outputs.cache-key }}
+          source-directory: ${{ steps.restore_ccache.outputs.source-directory }}
+          save-snapshot: ${{ steps.build.outcome == 'success' && github.event_name != 'pull_request' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) }}
 
       - name: Collect symbol files
-        env:
-          VCPKG_ROOT_DIR: ${{ steps.vcpkg.outputs.vcpkg-root }}
-        run: |
-          $output = & ./scripts/ci/Collect-Symbol-Files.ps1 `
-            -VcpkgRootDir $env:VCPKG_ROOT_DIR `
-            -InstallDir $env:INSTALL_DIR `
-            -ArchivePath "$($env:ARTIFACT_NAME)_debug_symbols.$($env:ARCHIVE_EXTENSION)"
-          "SYMBOL_FILES_PATH=$output" >> $env:GITHUB_ENV
+        id: collect_symbols
+        uses: diffscope/catalogs/actions/collect-debug-symbols@main
+        with:
+          install-directory: ${{ env.INSTALL_DIR }}
+          output-directory: ${{ runner.temp }}/debug_symbols
+          pdb-search-paths: ${{ runner.os == 'Windows' && format('{0}/bin', steps.build.outputs.vcpkg_triplet_dir) || '' }}
+          strip: 'true'
+          ad-hoc-sign: ${{ runner.os == 'macOS' }}
 
-      - name: Create portable archive
+      - name: Collect ONNX Runtime symbols
+        env:
+          VCPKG_TRIPLET_DIR: ${{ steps.build.outputs.vcpkg_triplet_dir }}
+          SYMBOL_DIRECTORY: ${{ steps.collect_symbols.outputs.directory }}
         run: |
-          $archive = & ./scripts/ci/Create-Portable.ps1 `
-            -InstallDir $env:INSTALL_DIR `
-            -ApplicationName $env:APPLICATION_NAME `
-            -ArchivePath "$($env:ARTIFACT_NAME)_portable.$($env:ARCHIVE_EXTENSION)"
-          "PORTABLE_PATH=$archive" >> $env:GITHUB_ENV
+          $runtimeSymbols = Join-Path $env:VCPKG_TRIPLET_DIR 'share/onnxruntime-builds/pdb/default'
+          if (Test-Path -LiteralPath $runtimeSymbols -PathType Container) {
+            $destination = Join-Path $env:SYMBOL_DIRECTORY 'lib/plugins/dsinfer/inferencedrivers/onnx/runtime'
+            New-Item -ItemType Directory -Path $destination -Force | Out-Null
+            Get-ChildItem -LiteralPath $runtimeSymbols -Force |
+              Copy-Item -Destination $destination -Recurse -Force
+          }
+
+      - name: Pack symbol files
+        id: pack_symbols
+        uses: diffscope/catalogs/actions/pack-archive@main
+        with:
+          source-directory: ${{ steps.collect_symbols.outputs.directory }}
+          archive-path: ${{ env.ARTIFACT_NAME }}_debug_symbols.${{ env.ARCHIVE_EXTENSION }}
 
       - name: Upload symbol files
         uses: actions/upload-artifact@v4
         with:
           name: ${{ env.ARTIFACT_NAME }}_debug_symbols
-          path: ${{ env.SYMBOL_FILES_PATH }}
+          path: ${{ steps.pack_symbols.outputs.path }}
           if-no-files-found: error
           overwrite: true
           compression-level: 0
 
+      - name: Sign macOS installation
+        id: sign_macos_installation
+        if: runner.os == 'macOS' && inputs.sign_macos
+        uses: diffscope/catalogs/actions/macos-distribution@main
+        with:
+          operation: sign
+          path: ${{ env.INSTALL_DIR }}
+          certificate-base64: ${{ secrets.MACOS_APPLICATION_P12_BASE64 }}
+          certificate-password: ${{ secrets.MACOS_APPLICATION_P12_PASSWORD }}
+
+      - name: Notarize macOS installation
+        id: notarize_macos_installation
+        if: runner.os == 'macOS' && inputs.sign_macos
+        uses: diffscope/catalogs/actions/macos-distribution@main
+        with:
+          operation: notarize
+          path: ${{ env.INSTALL_DIR }}
+          notary-key: ${{ secrets.MACOS_NOTARY_KEY }}
+          notary-key-id: ${{ secrets.MACOS_NOTARY_KEY_ID }}
+          notary-issuer-id: ${{ secrets.MACOS_NOTARY_ISSUER_ID }}
+
+      - name: Create portable archive
+        id: pack_portable
+        if: ${{ !cancelled() && (success() || steps.sign_macos_installation.outcome == 'failure' || steps.notarize_macos_installation.outcome == 'failure') }}
+        uses: diffscope/catalogs/actions/pack-archive@main
+        with:
+          source-directory: ${{ env.INSTALL_DIR }}
+          root-name: ${{ env.APPLICATION_NAME }}
+          archive-path: ${{ env.ARTIFACT_NAME }}_portable.${{ env.ARCHIVE_EXTENSION }}
+
       - name: Upload portable archive
+        if: ${{ !cancelled() && steps.pack_portable.outcome == 'success' }}
         uses: actions/upload-artifact@v4
         with:
-          name: ${{ env.ARTIFACT_NAME }}_portable
-          path: ${{ env.PORTABLE_PATH }}
+          name: ${{ job.status == 'failure' && format('{0}_portable_signing_failed', env.ARTIFACT_NAME) || format('{0}_portable', env.ARTIFACT_NAME) }}
+          path: ${{ steps.pack_portable.outputs.path }}
           if-no-files-found: error
           overwrite: true
           compression-level: 0

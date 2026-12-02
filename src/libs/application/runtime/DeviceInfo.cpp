@@ -357,6 +357,38 @@ namespace dssp::runtime {
         return *selected;
     }
 
+    std::expected<DeviceInfo, DeviceError> DeviceInfo::selectDefaultDevice() {
+        const auto provider = defaultExecutionProvider();
+        auto devices = listDevices(provider);
+        if (!devices) {
+            return std::unexpected{std::move(devices.error())};
+        }
+
+        auto selected = defaultDevice(*devices, provider);
+        if (selected || provider != ExecutionProvider::DirectML) {
+            return selected;
+        }
+
+        log.stdcDebug("No eligible DirectML device; selecting CPU: %1", selected.error().formatChain());
+        auto cpuDevices = listDevices(ExecutionProvider::CPU);
+        if (!cpuDevices) {
+            return std::unexpected{std::move(cpuDevices.error())};
+        }
+
+        return defaultDevice(*cpuDevices, ExecutionProvider::CPU);
+    }
+
+    std::expected<DeviceInfo, DeviceError> DeviceInfo::selectDefaultDevice(std::span<const DeviceInfo> devices) {
+        const auto provider = defaultExecutionProvider();
+        auto selected = defaultDevice(devices, provider);
+        if (selected || provider != ExecutionProvider::DirectML) {
+            return selected;
+        }
+
+        log.stdcDebug("No eligible DirectML device; selecting CPU: %1", selected.error().formatChain());
+        return defaultDevice(devices, ExecutionProvider::CPU);
+    }
+
     std::string DeviceInfo::executionProviderToString(ExecutionProvider ep) {
         switch (ep) {
             case ExecutionProvider::CPU: return "cpu";

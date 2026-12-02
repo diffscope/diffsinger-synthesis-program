@@ -68,7 +68,7 @@ namespace dssp {
             }
 
             try {
-                const auto defaultDevice = runtime::DeviceInfo::defaultDevice(*devices);
+                const auto defaultDevice = runtime::DeviceInfo::selectDefaultDevice(*devices);
                 if (!defaultDevice) {
                     log.stdcCritical("Failed to select default device: %1", defaultDevice.error().formatChain());
                     return 1;

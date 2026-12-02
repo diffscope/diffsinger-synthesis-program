@@ -35,6 +35,11 @@ namespace dssp::runtime {
         static std::expected<DeviceInfo, DeviceError> defaultDevice(ExecutionProvider provider = defaultExecutionProvider());
         // Select from an existing inventory without enumerating hardware again.
         static std::expected<DeviceInfo, DeviceError> defaultDevice(std::span<const DeviceInfo> devices, ExecutionProvider provider = defaultExecutionProvider());
+        // Select the automatic default device. When the platform default provider
+        // is DirectML and no eligible DirectML device exists, select the CPU device.
+        static std::expected<DeviceInfo, DeviceError> selectDefaultDevice();
+        // Select the automatic default device from an existing inventory.
+        static std::expected<DeviceInfo, DeviceError> selectDefaultDevice(std::span<const DeviceInfo> devices);
         static std::string executionProviderToString(ExecutionProvider ep);
         static std::expected<ExecutionProvider, DeviceError> executionProviderFromString(const std::string &s);
 

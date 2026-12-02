@@ -19,6 +19,40 @@ namespace dssp::tests {
 #endif
     }
 
+    TEST(DeviceInfo, AutomaticSelectionFallsBackToCpuWhenDirectMLIsUnavailable) {
+#ifdef _WIN32
+        const std::vector<Device> devices{
+            Device{Provider::CPU, 0, "CPU", "cpu", 64 * GiB},
+            Device{Provider::DirectML, 0, "Too small", "123410DE", GiB - 1},
+        };
+        const auto result = Device::selectDefaultDevice(devices);
+        ASSERT_TRUE(result);
+        EXPECT_EQ(result->executionProvider(), Provider::CPU);
+        EXPECT_EQ(result->index(), 0);
+#else
+        const std::vector<Device> devices{Device{Provider::CPU, 0, "CPU", "cpu", 64 * GiB}};
+        const auto result = Device::selectDefaultDevice(devices);
+        ASSERT_TRUE(result);
+        EXPECT_EQ(result->executionProvider(), Provider::CPU);
+#endif
+    }
+
+    TEST(DeviceInfo, AutomaticSelectionKeepsDirectMLWhenAnEligibleDeviceExists) {
+        const std::vector<Device> devices{
+            Device{Provider::CPU, 0, "CPU", "cpu", 64 * GiB},
+            Device{Provider::DirectML, 4, "GPU", "123410DE", 8 * GiB},
+        };
+        const auto result = Device::selectDefaultDevice(devices);
+        ASSERT_TRUE(result);
+#ifdef _WIN32
+        EXPECT_EQ(result->executionProvider(), Provider::DirectML);
+        EXPECT_EQ(result->index(), 4);
+#else
+        EXPECT_EQ(result->executionProvider(), Provider::CPU);
+        EXPECT_EQ(result->index(), 0);
+#endif
+    }
+
     TEST(DeviceInfo, DirectMLPrefersSupportedVendorsOverLargerOtherGpus) {
         for (const auto id : {"123410DE", "123410de", "12341002", "1234174B"}) {
             const std::vector<Device> devices{

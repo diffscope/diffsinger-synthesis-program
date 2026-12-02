@@ -122,8 +122,9 @@ namespace dssp::runtime {
         }
 
         config.packageDir = std::move(*packagePath);
-        if (const auto text = value("--execution-provider", "DSSP_EXECUTION_PROVIDER")) {
-            auto provider = DeviceInfo::executionProviderFromString(*text);
+        const auto providerText = value("--execution-provider", "DSSP_EXECUTION_PROVIDER");
+        if (providerText) {
+            auto provider = DeviceInfo::executionProviderFromString(*providerText);
             if (!provider) {
                 return std::unexpected{ConfigurationError("--execution-provider", "Expected cpu, cuda, directml or coreml", provider.error().clone())};
             }
@@ -135,10 +136,11 @@ namespace dssp::runtime {
                 return std::unexpected{ConfigurationError("--device-index", "Device index must be a nonnegative integer")};
             }
         } else {
-            auto device = DeviceInfo::defaultDevice(config.executionProvider);
+            auto device = providerText ? DeviceInfo::defaultDevice(config.executionProvider) : DeviceInfo::selectDefaultDevice();
             if (!device) {
                 return std::unexpected{ConfigurationError("--device-index", "Cannot select a default device for the configured execution provider", device.error().clone())};
             }
+            config.executionProvider = device->executionProvider();
             config.deviceIndex = device->index();
         }
 

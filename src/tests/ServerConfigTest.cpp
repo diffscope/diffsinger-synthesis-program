@@ -283,9 +283,9 @@ namespace dssp::tests {
         EXPECT_FALSE(resolveCpuConfig({{"--package-dir", root.string()}, {"--device-index", "1"}}, {}, root));
     }
 
-    TEST(ServerConfig, OmittedDeviceMatchesTheInventoryDefault) {
+    TEST(ServerConfig, OmittedDeviceMatchesTheAutomaticSelection) {
         const auto root = std::filesystem::current_path();
-        const auto device = runtime::DeviceInfo::defaultDevice();
+        const auto device = runtime::DeviceInfo::selectDefaultDevice();
         const auto result = runtime::resolveServerConfig({{"--package-dir", stdc::path::to_utf8(root)}}, {}, root);
         if (!device) {
             ASSERT_FALSE(result);

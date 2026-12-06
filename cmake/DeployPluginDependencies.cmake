@@ -36,6 +36,6 @@ endif()
 # Its inputs are the staged plugins, never the application executable.
 execute_process(
     COMMAND "${qmcorecmd}" deploy --standard --force
-        --linkdir "${deploy_dir}" --linkdir "${library_dir}" --out "${deploy_dir}" ${_plugins}
+        --linkdir "${library_dir}" --linkdir "${deploy_dir}" --out "${deploy_dir}" ${_plugins}
     COMMAND_ERROR_IS_FATAL ANY
 )

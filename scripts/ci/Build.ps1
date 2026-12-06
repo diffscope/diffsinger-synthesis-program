@@ -128,7 +128,7 @@ if (-not (Test-Path -LiteralPath $executable -PathType Leaf)) {
 }
 $deployDir = Join-Path $installPath ($IsWindows ? 'bin' : 'lib')
 & $qmcorecmd deploy --standard --force `
-    --linkdir $deployDir --linkdir $runtimeDir --out $deployDir $executable | Out-Host
+    --linkdir $runtimeDir --linkdir $deployDir --out $deployDir $executable | Out-Host
 if ($LASTEXITCODE -ne 0) { throw 'Executable dependency deployment failed' }
 
 Copy-Item -LiteralPath (Join-Path $sourceRoot 'README.md'), (Join-Path $sourceRoot 'COPYING') -Destination $installPath

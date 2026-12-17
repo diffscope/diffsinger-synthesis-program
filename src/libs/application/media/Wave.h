@@ -5,6 +5,7 @@
 #include <cstdint>
 #include <expected>
 #include <limits>
+#include <optional>
 #include <span>
 #include <string>
 #include <string_view>
@@ -20,6 +21,15 @@ namespace dssp::media {
 
     // Encode generated native float32 PCM in memory. No upload or output file.
     std::expected<std::string, MediaError> waveDataUrl(std::span<const std::uint8_t> pcm, int sampleRate, double duration);
+    struct WaveInfo {
+        std::uint32_t sampleRate = 0;
+        std::uint32_t channelCount = 0;
+        std::string codec;
+    };
+
+    // Inspects RIFF WAV header properties in memory without decoding PCM frames.
+    std::optional<WaveInfo> inspectWave(std::span<const char> bytes);
+
     struct WaveAudio {
         int sampleRate = 0;
         int channelCount = 0;

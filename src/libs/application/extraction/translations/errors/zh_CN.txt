@@ -27,12 +27,14 @@ zh_CN {
     separation_background_failed { "无法运行音频分轨后台任务" }
     separation_cancelled { "音频分轨已取消" }
     separation_cancelled_for_extractor { "分析器“{0}”的音频分轨已取消" }
+    separation_channel_count_unacceptable { "acceptableChannelCounts 不允许分轨音频使用 {0} 声道" }
     separation_decoding_cancelled { "分轨音频解码已取消" }
     separation_encoding_cancelled { "分轨音频编码已取消" }
     separation_extractor_not_found { "分轨分析器不存在：{0}" }
-    separation_format_unacceptable { "acceptableFormats 不允许分轨音频使用 audio/wav 格式" }
+    separation_format_unacceptable { "acceptableFormats 不允许分轨音频使用 audio/wav; codecs=3 格式" }
     separation_inference_cancelled { "分轨推理已取消" }
     separation_inference_failed { "分析器“{0}”的分轨推理失败" }
+    separation_sample_rate_unacceptable { "acceptableSampleRates 不允许分轨音频使用采样率 {0}" }
     separation_scheme_unacceptable { "acceptableSchemes 不允许分轨音频使用 data 方案" }
     separation_track_localization_failed { "无法本地化分轨音轨“{0}”的说明" }
     separation_wav_init_failed { "无法初始化分轨 WAV 编码器" }

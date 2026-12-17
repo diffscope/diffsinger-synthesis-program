@@ -27,12 +27,14 @@ en_US {
     separation_background_failed { "Cannot run audio separation background task" }
     separation_cancelled { "Audio separation was canceled" }
     separation_cancelled_for_extractor { "Audio separation was canceled for extractor {0}" }
+    separation_channel_count_unacceptable { "acceptableChannelCounts does not accept the separated audio channel count {0}" }
     separation_decoding_cancelled { "Separation decoding was canceled" }
     separation_encoding_cancelled { "Separation encoding was canceled" }
     separation_extractor_not_found { "Separation extractor does not exist: {0}" }
-    separation_format_unacceptable { "acceptableFormats does not accept the separated audio format audio/wav" }
+    separation_format_unacceptable { "acceptableFormats does not accept the separated audio format audio/wav; codecs=3" }
     separation_inference_cancelled { "Separation inference was canceled" }
     separation_inference_failed { "Separation inference failed for {0}" }
+    separation_sample_rate_unacceptable { "acceptableSampleRates does not accept the separated audio sample rate {0}" }
     separation_scheme_unacceptable { "acceptableSchemes does not accept the separated audio scheme data" }
     separation_track_localization_failed { "Cannot localize separation track {0}" }
     separation_wav_init_failed { "Cannot initialize separation WAV encoder" }

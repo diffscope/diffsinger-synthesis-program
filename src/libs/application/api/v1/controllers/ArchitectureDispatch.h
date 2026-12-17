@@ -10,12 +10,13 @@
 #include <string>
 #include <string_view>
 #include <utility>
+#include <vector>
 
 #include <stdcorelib/support/logging.h>
 
-#include <dsspapiv1/AsyncReply.h>
 #include <dsspapiv1/ArchitectureErrors.h>
 #include <dsspapiv1/ArchitectureMapping.h>
+#include <dsspapiv1/AsyncReply.h>
 #include <dsspapiv1/RequestCodec.h>
 #include <dsspapiv1/ResponseCodec.h>
 #include <dssparch/ArchitectureCatalog.h>
@@ -34,7 +35,7 @@ namespace dssp::api_v1::detail {
     }
 
     inline drogon::HttpResponsePtr unknownProcessArchitecture(std::string_view id, const http::ResponseContext &context = {}) {
-        return architectureProblemResponse(arch::SynthesisErrors{arch::InvalidInputError(unknownArchitecture(id, context.locale))}, context);
+        return architectureProblemResponse(arch::SynthesisErrors{arch::InvalidInputError(arch::InputErrorCategory::ResourceNotFound, unknownArchitecture(id, context.locale))}, context);
     }
 
     inline arch::CatalogOptions catalogOptions(const http::ResponseContext &context) {
@@ -44,6 +45,14 @@ namespace dssp::api_v1::detail {
     struct DtoPresenter {
         template <class T>
         auto operator()(T value) const { return toDto(std::move(value)); }
+    };
+
+    struct ItemsPresenter {
+        template <class T>
+        auto operator()(std::vector<T> values) const {
+            auto items = toDto(std::move(values));
+            return dto::ItemsResponse<typename decltype(items)::value_type>{std::move(items)};
+        }
     };
 
     template <class T, class Errors, class Present = DtoPresenter>
@@ -67,15 +76,36 @@ namespace dssp::api_v1::detail {
         respond(std::invoke(method, *selected, parameters), callback, std::move(present), context);
     }
 
+    template <class Parameters, class Method>
+    void catalogOptional(const arch::ArchitectureCatalog &architectures, const http::Callback &callback, std::string_view id, Parameters parameters, Method method, std::string notFoundMessage, const http::ResponseContext &context = {}) {
+        const auto selected = architectures.find(id);
+        if (!selected) {
+            callback(architectureProblemResponse(arch::CatalogErrors{arch::ResourceNotFoundError(unknownArchitecture(id, context.locale))}, context));
+            return;
+        }
+
+        auto result = std::invoke(method, *selected, parameters);
+        if (!result) {
+            callback(architectureProblemResponse(result.error(), context));
+            return;
+        }
+        if (!*result) {
+            callback(architectureProblemResponse(arch::CatalogErrors{arch::ResourceNotFoundError(std::move(notFoundMessage))}, context));
+            return;
+        }
+
+        callback(http::jsonResponse(toJson(toDto(std::move(**result))), context));
+    }
+
     template <class Method, class Present = DtoPresenter>
-    void catalogMedia(const arch::ArchitectureCatalog &architectures, const drogon::HttpRequestPtr &request, const http::Callback &callback, std::string_view id, std::string singer, Method method, const http::ResponseContext &context, Present present = {}) {
-        auto query = mediaQuery(*request, context.locale);
+    void catalogMedia(const arch::ArchitectureCatalog &architectures, const drogon::HttpRequestPtr &request, const http::Callback &callback, Method method, bool includeAudioParams, const http::ResponseContext &context, Present present = {}) {
+        auto query = singerMediaQuery(*request, context.locale, includeAudioParams);
         if (!query) {
             callback(http::problemResponse(widen_errors<http::RequestErrors>(std::move(query.error())), context));
             return;
         }
 
-        catalog(architectures, callback, id, arch::SingerMediaQuery{{std::move(singer), catalogOptions(context)}, toArchitecture(std::move(*query))}, method, std::move(present), context);
+        catalog(architectures, callback, query->arch, arch::SingerMediaQuery{{std::move(query->id), catalogOptions(context)}, toArchitecture(std::move(query->media))}, method, std::move(present), context);
     }
 
     template <class Response, class Output>
@@ -113,37 +143,43 @@ namespace dssp::api_v1::detail {
             callback(http::taskNotAcceptableResponse(context.responseContext()));
             co_return;
         }
-        std::shared_ptr<http::TaskStream> stream;
-        if (representation == http::TaskRepresentation::Ndjson) {
-            stream = http::TaskStream::open(*request, callback, context, heartbeatInterval);
-            callback = [stream](const auto &response) { stream->finish(response); };
-        } else {
-            callback = [send = std::move(callback)](const auto &response) {
-                response->addHeader("vary", "Accept, Accept-Language");
-                send(response);
-            };
-        }
+
+        const auto respondSync = [&callback](const drogon::HttpResponsePtr &response) {
+            response->addHeader("vary", "Accept, Accept-Language");
+            callback(response);
+        };
 
         auto input = fromHttp<Request>(*request, context.responseContext().locale);
         if (context.stopRequested()) {
             co_return;
         }
         if (!input) {
-            callback(http::problemResponse(input.error(), context.responseContext()));
+            respondSync(http::problemResponse(input.error(), context.responseContext()));
             co_return;
         }
 
         const auto selected = architectures->find(input->context.arch);
         if (!selected) {
-            callback(unknownProcessArchitecture(input->context.arch, context.responseContext()));
+            respondSync(unknownProcessArchitecture(input->context.arch, context.responseContext()));
             co_return;
         }
 
         auto parameters = toArchitecture(std::move(*input));
         parameters.context.locale = context.responseContext().locale;
-        if (stream) parameters.progress = stream->progress();
         if (context.stopRequested()) {
             co_return;
+        }
+
+        std::shared_ptr<http::TaskStream> stream;
+        if (representation == http::TaskRepresentation::Ndjson) {
+            stream = http::TaskStream::open(*request, callback, context, heartbeatInterval);
+            callback = [stream](const auto &response) { stream->finish(response); };
+            parameters.progress = stream->progress();
+        } else {
+            callback = [send = std::move(callback)](const auto &response) {
+                response->addHeader("vary", "Accept, Accept-Language");
+                send(response);
+            };
         }
 
         dispatchLog.stdcTrace("%1 operation=%2 dispatching to architecture=%3", context.logContext().description(), operation, selected->id());
@@ -155,10 +191,15 @@ namespace dssp::api_v1::detail {
                 complete(arch::SynthesisResult<Output>{fail<arch::SynthesisErrors>(arch::OperationError("Cannot dispatch synthesis work", std::make_shared<const ExternalError>(error.what(), NativeDiagnostic{"architecture", "dispatch synthesis", "exception"})))});
             }
         });
-        if (!reply->claim()) co_return;
+        if (!reply->claim()) {
+            co_return;
+        }
         try {
-            if (!result) reply->send(architectureProblemResponse(result.error(), context.responseContext()));
-            else reply->send(http::jsonResponse(toJson(Response{toDto(std::move(*result))}), context.responseContext()));
+            if (!result) {
+                reply->send(architectureProblemResponse(result.error(), context.responseContext()));
+            } else {
+                reply->send(http::jsonResponse(toJson(Response{toDto(std::move(*result))}), context.responseContext()));
+            }
         } catch (const std::exception &error) {
             const http::RequestErrors failure{http::HttpBoundaryError("Cannot encode an asynchronous HTTP response", std::make_shared<const ExternalError>(error.what(), NativeDiagnostic{"Drogon/JsonCpp", "encode asynchronous response", "exception"}))};
             reply->send(http::problemResponse(failure, context.responseContext()));

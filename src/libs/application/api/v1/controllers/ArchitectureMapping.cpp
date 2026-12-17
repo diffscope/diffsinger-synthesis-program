@@ -21,7 +21,7 @@ namespace dssp::api_v1 {
 
         template <class TargetNote, class SourceNote>
         arch::Piece<TargetNote> piece(dto::PieceInput<SourceNote> value) {
-            return {value.pieceDuration, toArchitecture(std::move(value.notes)), std::move(value.mix), value.mixSampleRate};
+            return {value.pieceDuration, toArchitecture(std::move(value.notes)), std::move(value.mix.weights), value.mix.sampleRate};
         }
     }
 
@@ -91,12 +91,26 @@ namespace dssp::api_v1 {
     }
 
     arch::AudioInput toArchitecture(dto::AudioRequest value) {
+        arch::MediaPreferences media;
+        if (value.outputAudio) {
+            if (value.outputAudio->acceptableFormats) {
+                media.acceptableFormats = std::move(*value.outputAudio->acceptableFormats);
+            }
+            if (value.outputAudio->acceptableSchemes) {
+                media.acceptableSchemes = std::move(*value.outputAudio->acceptableSchemes);
+            }
+            if (value.outputAudio->acceptableSampleRates) {
+                media.acceptableSampleRates = std::move(*value.outputAudio->acceptableSampleRates);
+            }
+            if (value.outputAudio->acceptableChannelCounts) {
+                media.acceptableChannelCounts = std::move(*value.outputAudio->acceptableChannelCounts);
+            }
+        }
         arch::AudioInput result{
             toArchitecture(std::move(value.context)),
             piece<arch::ParameterNote>(static_cast<dto::PieceInput<dto::ParameterNote> &&>(value.input)),
             {},
-            {value.acceptableFormats ? std::move(*value.acceptableFormats) : std::vector<std::string>{},
-                value.acceptableSchemes ? std::move(*value.acceptableSchemes) : std::vector<std::string>{}}};
+            std::move(media)};
         for (auto &[key, parameter] : value.input.parameters) {
             result.parameters.emplace(key, arch::AudioParameter{parameter.sampleRate, std::move(parameter.values)});
         }
@@ -105,7 +119,11 @@ namespace dssp::api_v1 {
     }
 
     arch::MediaPreferences toArchitecture(dto::MediaQuery value) {
-        return {std::move(value.acceptableFormats), std::move(value.acceptableSchemes)};
+        return {std::move(value.acceptableFormats), std::move(value.acceptableSchemes), std::move(value.acceptableSampleRates), std::move(value.acceptableChannelCounts)};
+    }
+
+    dto::AudioOutputCapabilities toDto(arch::AudioOutputCapabilities value) {
+        return {value.nativeSampleRate, value.nativeChannelCount, std::move(value.supportedFormats), std::move(value.supportedSchemes), std::move(value.supportedSampleRates), std::move(value.supportedChannelCounts)};
     }
 
     dto::AST toDto(arch::AST value) {
@@ -114,8 +132,6 @@ namespace dssp::api_v1 {
 
     dto::ParameterPresentation toDto(arch::ParameterPresentation value) {
         dto::ParameterPresentation result;
-        result.name = std::move(value.name);
-        result.defaultValue = value.defaultValue;
         result.showBaseline = value.showBaseline;
         result.baselineValue = value.baselineValue;
         switch (value.fillMode) {
@@ -133,8 +149,12 @@ namespace dssp::api_v1 {
         return result;
     }
 
+    dto::ParameterDefinition toDto(arch::ParameterDefinition value) {
+        return {std::move(value.id), std::move(value.name), value.defaultValue, toDto(std::move(value.presentation))};
+    }
+
     dto::ArchitectureMetadata toDto(arch::ArchitectureMetadata value) {
-        return {std::move(value.id), std::move(value.name), toDto(std::move(value.parameters)), std::move(value.defaultArchExtra)};
+        return {std::move(value.id), std::move(value.name), toDto(std::move(value.parameters)), std::move(value.defaultArchExtra), std::move(value.archExtraSchema)};
     }
 
     dto::GroupMetadata toDto(arch::GroupMetadata value) {
@@ -163,6 +183,7 @@ namespace dssp::api_v1 {
         }
         result.audioDependencies = std::move(value.audioDependencies);
         result.mixable = value.mixable;
+        result.outputAudio = toDto(std::move(value.outputAudio));
         result.archSpecificInfo = std::move(value.archSpecificInfo);
         return result;
     }
@@ -184,7 +205,7 @@ namespace dssp::api_v1 {
     }
 
     dto::SingerInfo toDto(arch::SingerInfo value) {
-        return {std::move(value.id), std::move(value.name), std::move(value.arch), std::move(value.group), std::move(value.defaultLanguage), std::move(value.archSpecificInfo), std::move(value.defaultExtra)};
+        return {std::move(value.id), std::move(value.name), std::move(value.arch), std::move(value.group), std::move(value.defaultLanguage), std::move(value.archSpecificInfo), std::move(value.defaultExtra), std::move(value.extraSchema)};
     }
 
     dto::SingerDemoAudio toDto(arch::SingerDemoAudio value) {

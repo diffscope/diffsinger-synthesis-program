@@ -8,10 +8,15 @@
 namespace dssp::api_v1 {
 
     Json::Value toJson(const dto::ApiVersion &value);
-    Json::Value toJson(const dto::ApplicationInfo &value);
+    Json::Value toJson(const dto::ServerMediaCapabilities &value);
+    Json::Value toJson(const dto::ServerCapabilities &value);
+    Json::Value toJson(const dto::ServerImplementationInfo &value);
     Json::Value toJson(const dto::ApplicationInfoResponse &value);
+    Json::Value toJson(const dto::AudioInputCapabilities &value);
+    Json::Value toJson(const dto::AudioOutputCapabilities &value);
     Json::Value toJson(const dto::AST &value);
     Json::Value toJson(const dto::ParameterPresentation &value);
+    Json::Value toJson(const dto::ParameterDefinition &value);
     Json::Value toJson(const dto::ArchitectureMetadata &value);
     Json::Value toJson(const dto::GroupMetadata &value);
     Json::Value toJson(const dto::GroupLanguageInfo &value);
@@ -23,7 +28,7 @@ namespace dssp::api_v1 {
     Json::Value toJson(const dto::SeparationTrackInfo &value);
     Json::Value toJson(const dto::SeparationExtractorInfo &value);
     Json::Value toJson(const dto::ExtractorList &value);
-    Json::Value toJson(const dto::EnvTagResponse &value);
+    Json::Value toJson(const dto::EnvTagOutput &value);
     Json::Value toJson(const dto::Pronunciation &value);
     Json::Value toJson(const dto::Phoneme &value);
     Json::Value toJson(const dto::PhonemeNote &value);
@@ -72,6 +77,8 @@ namespace dssp::api_v1 {
     template <class T>
     Json::Value toJson(const dto::Response<T> &value);
     template <class T>
+    Json::Value toJson(const dto::ItemsResponse<T> &value);
+    template <class T>
     Json::Value toJson(const dto::NotesOutput<T> &value);
 
     template <class T>
@@ -103,6 +110,13 @@ namespace dssp::api_v1 {
     Json::Value toJson(const dto::Response<T> &value) {
         Json::Value result(Json::objectValue);
         result["output"] = toJson(value.output);
+        return result;
+    }
+
+    template <class T>
+    Json::Value toJson(const dto::ItemsResponse<T> &value) {
+        Json::Value result(Json::objectValue);
+        result["items"] = toJson(value.items);
         return result;
     }
 

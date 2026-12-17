@@ -15,6 +15,7 @@
 #include <dssparchdiffsinger/Factory.h>
 #include <dsspruntime/InferenceCaches.h>
 #include <dsspcodecutil/codecutil.h>
+#include <dssplocalization/Catalog.h>
 #include <dssptests/TestFiles.h>
 
 namespace dssp::tests {
@@ -111,6 +112,9 @@ namespace dssp::tests {
             EXPECT_TRUE(singer.archSpecificInfo.isMember("speakers"));
             EXPECT_TRUE(singer.archSpecificInfo["speakers"].isArray());
             EXPECT_TRUE(singer.archSpecificInfo["speakers"].empty());
+            EXPECT_TRUE(singer.extraSchema.has_value());
+            EXPECT_EQ((*singer.extraSchema)["$schema"].asString(), "https://json-schema.org/draft/2020-12/schema");
+            EXPECT_EQ((*singer.extraSchema)["properties"]["speaker"]["const"].asString(), "");
             EXPECT_EQ(singer.defaultExtra["speaker"].asString(), "");
             EXPECT_FALSE(singer.archSpecificInfo.isMember("hasDuration"));
             EXPECT_FALSE(singer.archSpecificInfo.isMember("languageCapabilities"));
@@ -167,6 +171,11 @@ namespace dssp::tests {
             EXPECT_EQ(group.languages.at("eng").pronunciationMode, arch::PronunciationMode::Full);
             EXPECT_EQ(group.languages.at("eng").phonemeMode, arch::PhonemeMode::Skip);
             EXPECT_EQ(group.durationMode, arch::DurationMode::Skip);
+            EXPECT_TRUE(group.outputAudio.has_value());
+            EXPECT_EQ(group.outputAudio->nativeChannelCount, 1U);
+            EXPECT_EQ(group.outputAudio->supportedFormats, (std::vector<std::string>{"audio/wav; codecs=3"}));
+            EXPECT_EQ(group.outputAudio->supportedSchemes, (std::vector<std::string>{"data"}));
+            EXPECT_EQ(group.outputAudio->supportedChannelCounts, (std::vector<std::uint32_t>{1}));
             EXPECT_TRUE(group.archSpecificInfo.isObject());
             EXPECT_TRUE(group.archSpecificInfo.empty());
             EXPECT_TRUE(std::holds_alternative<arch::DirectParameter>(group.parameterPipeline.at("pitch")));
@@ -225,6 +234,8 @@ namespace dssp::tests {
         EXPECT_EQ(energy.dependsOn, (std::vector<std::string>{"pitch", "tone_shift"}));
         EXPECT_TRUE(std::holds_alternative<arch::DirectParameter>(group.parameterPipeline.at("expressiveness")));
         EXPECT_TRUE((*host)->unit().runtimeServices(ds::InferenceDriverPlugin::IID).empty());
+        const auto translations = localization::Catalog::load(std::filesystem::path(DSSP_TEST_RESOURCE_DIR) / "localization" / arch_diffsinger::Id, "en_US");
+        ASSERT_TRUE(translations);
         for (const auto &[id, singer] : (*catalog)->singers()) {
             SCOPED_TRACE(id);
             ASSERT_TRUE(singer.languages.contains("eng"));
@@ -235,8 +246,11 @@ namespace dssp::tests {
                 EXPECT_EQ((*pool)->residentCount(), 0U);
             }
             EXPECT_EQ(singer.info.defaultLanguage, "eng");
-            const auto info = arch_diffsinger::singerInfo(singer, {});
+            const auto info = arch_diffsinger::singerInfo(singer, {}, **translations);
             ASSERT_TRUE(info);
+            ASSERT_TRUE(info->extraSchema);
+            EXPECT_EQ((*info->extraSchema)["title"].asString(), "DiffSinger singer options");
+            EXPECT_EQ((*info->extraSchema)["properties"]["speaker"]["title"].asString(), "Speaker");
             const auto &speakers = info->archSpecificInfo["speakers"];
             ASSERT_TRUE(speakers.isArray());
             ASSERT_EQ(speakers.size(), 2U);
@@ -251,10 +265,15 @@ namespace dssp::tests {
                 EXPECT_EQ(speakers[i]["name"].asString(), expectedNames[i]);
             }
             EXPECT_EQ(info->defaultExtra["speaker"].asString(), "soft");
-            const auto localized = arch_diffsinger::singerInfo(singer, {"zh-CN"});
+            const auto localized = arch_diffsinger::singerInfo(singer, {"zh-CN"}, **translations);
             ASSERT_TRUE(localized);
             EXPECT_EQ(localized->archSpecificInfo["speakers"][0]["id"].asString(), "soft");
             EXPECT_EQ(localized->archSpecificInfo["speakers"][0]["name"].asString(), "柔和声线");
+            ASSERT_TRUE(localized->extraSchema);
+            EXPECT_EQ((*localized->extraSchema)["title"].asString(), "DiffSinger 歌手选项");
+            EXPECT_EQ((*localized->extraSchema)["properties"]["speaker"]["title"].asString(), "音色");
+            EXPECT_EQ((*localized->extraSchema)["properties"]["speaker"]["oneOf"][0]["const"].asString(), "soft");
+            EXPECT_EQ((*localized->extraSchema)["properties"]["speaker"]["oneOf"][0]["title"].asString(), "柔和声线");
             for (const auto stage : {"duration", "pitch", "variance"}) {
                 EXPECT_FALSE(std::filesystem::exists(singer.package.path() / (std::string("missing-") + stage + "-encoder.onnx")));
                 EXPECT_FALSE(std::filesystem::exists(singer.package.path() / (std::string("missing-") + stage + "-predictor.onnx")));
@@ -325,21 +344,23 @@ namespace dssp::tests {
         arch::SingerMediaQuery query{{singers->front().id, {}}, {{"IMAGE/GIF"}, {"DATA"}}};
         const auto avatar = m_implementation->avatar(query);
         ASSERT_TRUE(avatar);
-        ASSERT_TRUE(avatar->starts_with("data:image/gif;base64,"));
-        const std::string_view encoded(*avatar);
+        ASSERT_TRUE(*avatar);
+        ASSERT_TRUE((*avatar)->starts_with("data:image/gif;base64,"));
+        const std::string_view encoded(**avatar);
         const auto payload = encoded.substr(encoded.find(',') + 1);
         const codecutil::Base64DecodingView decoded(payload);
         EXPECT_EQ(std::string(decoded.begin(), decoded.end()), std::string(gif, sizeof(gif) - 1));
         const auto background = m_implementation->background(query);
         ASSERT_TRUE(background);
-        EXPECT_TRUE(background->empty());
+        EXPECT_FALSE(background->has_value());
         const auto demo = m_implementation->demoAudio(query);
     ASSERT_TRUE(demo) << (demo ? "" : demo.error().asError().formatChain());
         EXPECT_TRUE(demo->empty());
         query.media.acceptableFormats = {"image/png"};
         const auto format = m_implementation->avatar(query);
         ASSERT_FALSE(format);
-        EXPECT_NE(format.error().get_if<arch::InvalidInputError>(), nullptr);
+        ASSERT_NE(format.error().get_if<arch::InvalidInputError>(), nullptr);
+        EXPECT_EQ(format.error().get_if<arch::InvalidInputError>()->category(), arch::InputErrorCategory::UnsupportedOutputMedia);
         query.media.acceptableFormats.clear();
         query.media.acceptableSchemes = {"https"};
         const auto scheme = m_implementation->avatar(query);

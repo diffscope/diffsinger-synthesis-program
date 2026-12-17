@@ -52,9 +52,12 @@ dssp serve --log-mode structured --package-dir /path/to/packages --execution-pro
 
 Each JSON record contains `timestamp` (integer milliseconds since the Unix epoch), `timezone_offset` (integer seconds of local time minus UTC, including daylight saving time; UTC+8 is `28800`, UTC−5 is `-18000`), `module` (log category), `level` (uppercase severity), and `message`. Newlines and control characters in messages are JSON-escaped. Both modes support `--log-level`, `--verbose`, and `--quiet`.
 
-See [docs/open-api](docs/open-api) for API specs.
+## Documentation
 
-Synthesis and extraction requests support streaming through `Accept: application/x-ndjson`. Streams use HTTP 200 and report task failures through terminal error events. Queue and progress heartbeats repeat every 10 seconds by default. Set `--stream-heartbeat-interval <seconds>` or `DSSP_STREAM_HEARTBEAT_INTERVAL` to configure a positive integer interval. See [task progress](docs/progress.md) for work units and event behavior.
+- [DSSP API v1.0 OpenAPI Specification](docs/v1/api/openapi.json)
+- [DSSP API v1.0 Protocol Specification](docs/v1/api/protocol.md)
+- [DiffSinger Architecture Contract](docs/v1/architectures/diffsinger.md)
+- [DSSP Implementation Notes](docs/v1/implementation.md)
 
 ## License
 

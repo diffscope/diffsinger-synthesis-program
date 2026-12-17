@@ -248,7 +248,17 @@ namespace dssp::tests {
         EXPECT_EQ(sequence.back()["event"], "result");
         EXPECT_EQ(sequence.back()["data"]["output"]["notes"][0]["pronunciation"], "line\ntext");
 
-        for (const auto &[payload, expectedStatus] : {std::pair{std::string("{"), 400}, std::pair{std::string("{}"), 400}, std::pair{body("immediate-error"), 422}, std::pair{body("dispatch-error"), 500}}) {
+        for (const auto &[payload, expectedStatus] : {std::pair{std::string("{"), 400}, std::pair{std::string("{}"), 400}}) {
+            const auto response = request(payload);
+            ASSERT_TRUE(response);
+            EXPECT_EQ(static_cast<int>(response->statusCode()), expectedStatus);
+            EXPECT_EQ(response->contentTypeString(), "application/problem+json");
+            EXPECT_EQ(response->getHeader("vary"), "Accept, Accept-Language");
+            ASSERT_NE(response->getJsonObject(), nullptr);
+            EXPECT_EQ((*response->getJsonObject())["type"].asString(), "about:blank");
+            EXPECT_EQ((*response->getJsonObject())["status"].asInt(), expectedStatus);
+        }
+        for (const auto &[payload, expectedStatus] : {std::pair{body("immediate-error"), 422}, std::pair{body("dispatch-error"), 500}}) {
             const auto response = request(payload);
             ASSERT_TRUE(response);
             EXPECT_EQ(response->statusCode(), drogon::k200OK);
@@ -259,26 +269,31 @@ namespace dssp::tests {
         }
         const auto unsupportedPayload = request(body("success"), "application/x-ndjson", "/v1/synth/pronunciation", "text/plain");
         ASSERT_TRUE(unsupportedPayload);
-        const auto payloadEvents = events(*unsupportedPayload);
-        ASSERT_EQ(payloadEvents.size(), 1U);
-        EXPECT_EQ(payloadEvents[0]["data"]["status"].asInt(), 415);
+        EXPECT_EQ(unsupportedPayload->statusCode(), drogon::k415UnsupportedMediaType);
+        EXPECT_EQ(unsupportedPayload->contentTypeString(), "application/problem+json");
+        EXPECT_EQ(unsupportedPayload->getHeader("vary"), "Accept, Accept-Language");
+        ASSERT_NE(unsupportedPayload->getJsonObject(), nullptr);
+        EXPECT_EQ((*unsupportedPayload->getJsonObject())["status"].asInt(), 415);
+
         auto unknown = body("success");
         unknown.replace(unknown.find("diffsinger"), std::string("diffsinger").size(), "unknown");
         const auto unknownResponse = request(unknown, "application/x-ndjson", "/v1/synth/pronunciation", "application/json", "zh-CN");
         ASSERT_TRUE(unknownResponse);
-        const auto unknownEvents = events(*unknownResponse);
-        ASSERT_EQ(unknownEvents.size(), 1U);
-        EXPECT_EQ(unknownEvents[0]["event"], "error");
-        EXPECT_EQ(unknownEvents[0]["data"]["status"].asInt(), 422);
-        EXPECT_EQ(unknownEvents[0]["data"]["title"].asString(), "输入无效");
-        EXPECT_EQ(unknownEvents[0]["data"]["detail"].asString(), "不支持架构“unknown”");
+        EXPECT_EQ(unknownResponse->statusCode(), drogon::k422UnprocessableEntity);
+        EXPECT_EQ(unknownResponse->contentTypeString(), "application/problem+json");
+        EXPECT_EQ(unknownResponse->getHeader("vary"), "Accept, Accept-Language");
+        ASSERT_NE(unknownResponse->getJsonObject(), nullptr);
+        EXPECT_EQ((*unknownResponse->getJsonObject())["type"].asString(), "urn:dssp:error:resource-not-found");
+        EXPECT_EQ((*unknownResponse->getJsonObject())["status"].asInt(), 422);
+        EXPECT_EQ((*unknownResponse->getJsonObject())["title"].asString(), "输入无效");
+        EXPECT_EQ((*unknownResponse->getJsonObject())["detail"].asString(), "不支持架构“unknown”");
 
         for (const auto path : {"/v1/synth/phoneme", "/v1/synth/duration", "/v1/synth/parameter", "/v1/synth/audio", "/v1/extract/note", "/v1/extract/pitch", "/v1/extract/tempo", "/v1/extract/separation"}) {
             const auto response = request("{", "application/x-ndjson", path);
             ASSERT_TRUE(response) << path;
-            const auto sequence = events(*response);
-            ASSERT_EQ(sequence.size(), 1U) << path;
-            EXPECT_EQ(sequence.front()["event"], "error") << path;
+            EXPECT_EQ(response->statusCode(), drogon::k400BadRequest) << path;
+            EXPECT_EQ(response->contentTypeString(), "application/problem+json") << path;
+            EXPECT_EQ(response->getHeader("vary"), "Accept, Accept-Language") << path;
         }
 
         const auto late = request(body("late-error"));

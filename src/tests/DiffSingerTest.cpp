@@ -64,11 +64,32 @@ namespace dssp::tests {
         EXPECT_EQ(metadata->defaultArchExtra["steps"]["variance"].asInt(), 20);
         EXPECT_EQ(metadata->defaultArchExtra["steps"]["acoustic"].asInt(), 20);
         EXPECT_EQ(metadata->defaultArchExtra["depth"].asDouble(), 1);
-        for (const auto id : {"pitch", "expressiveness", "energy", "breathiness", "voicing", "tension", "mouth_opening", "gender", "velocity", "tone_shift"}) {
-            EXPECT_TRUE(metadata->parameters.contains(id));
-            const auto *definition = arch_diffsinger::parameterDefinition(id);
+        ASSERT_TRUE(metadata->archExtraSchema);
+        EXPECT_EQ((*metadata->archExtraSchema)["$schema"].asString(), "https://json-schema.org/draft/2020-12/schema");
+        EXPECT_EQ((*metadata->archExtraSchema)["title"].asString(), "DiffSinger synthesis options");
+        EXPECT_EQ((*metadata->archExtraSchema)["properties"]["steps"]["title"].asString(), "Sampling steps");
+        EXPECT_EQ((*metadata->archExtraSchema)["properties"]["steps"]["properties"]["pitch"]["title"].asString(), "Pitch steps");
+        EXPECT_EQ((*metadata->archExtraSchema)["properties"]["steps"]["properties"]["pitch"]["minimum"].asInt(), 1);
+        EXPECT_EQ((*metadata->archExtraSchema)["properties"]["depth"]["title"].asString(), "Shallow diffusion depth");
+        EXPECT_EQ((*metadata->archExtraSchema)["properties"]["depth"]["maximum"].asDouble(), 1);
+
+        const auto localizedMetadata = m_implementation->metadata({"zh-CN"});
+        ASSERT_TRUE(localizedMetadata);
+        ASSERT_TRUE(localizedMetadata->archExtraSchema);
+        EXPECT_EQ((*localizedMetadata->archExtraSchema)["title"].asString(), "DiffSinger 合成选项");
+        EXPECT_EQ((*localizedMetadata->archExtraSchema)["properties"]["steps"]["title"].asString(), "采样步数");
+        EXPECT_EQ((*localizedMetadata->archExtraSchema)["properties"]["steps"]["properties"]["pitch"]["title"].asString(), "音高步数");
+        EXPECT_EQ((*localizedMetadata->archExtraSchema)["properties"]["steps"]["properties"]["variance"]["title"].asString(), "方差参数步数");
+        EXPECT_EQ((*localizedMetadata->archExtraSchema)["properties"]["steps"]["properties"]["acoustic"]["title"].asString(), "声学步数");
+        EXPECT_EQ((*localizedMetadata->archExtraSchema)["properties"]["depth"]["title"].asString(), "浅层扩散深度");
+        const std::vector<std::string> expectedOrder{"pitch", "expressiveness", "energy", "breathiness", "voicing", "tension", "mouth_opening", "gender", "velocity", "tone_shift"};
+        ASSERT_EQ(metadata->parameters.size(), expectedOrder.size());
+        for (std::size_t i = 0; i < expectedOrder.size(); ++i) {
+            EXPECT_EQ(metadata->parameters[i].id, expectedOrder[i]);
+            const auto *definition = arch_diffsinger::parameterDefinition(expectedOrder[i]);
             ASSERT_NE(definition, nullptr);
-            EXPECT_DOUBLE_EQ(metadata->parameters.at(id).defaultValue, definition->defaultValue);
+            EXPECT_DOUBLE_EQ(metadata->parameters[i].defaultValue, definition->defaultValue);
+            EXPECT_TRUE(metadata->parameters[i].presentation.has_value());
         }
 
         const auto singers = m_implementation->singers({});
@@ -112,9 +133,12 @@ namespace dssp::tests {
             EXPECT_EQ(metadata->id, "diffsinger");
             EXPECT_FALSE(metadata->name.empty());
             ASSERT_EQ(metadata->parameters.size(), 10U);
-            for (const auto &[id, parameter] : metadata->parameters) {
-                EXPECT_FALSE(parameter.name.empty()) << id;
+            for (const auto &parameter : metadata->parameters) {
+                EXPECT_FALSE(parameter.name.empty()) << parameter.id;
             }
+            ASSERT_TRUE(metadata->archExtraSchema);
+            EXPECT_FALSE((*metadata->archExtraSchema)["title"].asString().empty());
+            EXPECT_FALSE((*metadata->archExtraSchema)["description"].asString().empty());
         }
     }
 

@@ -15,7 +15,7 @@ namespace dssp::http {
     drogon::HttpResponsePtr taskNotAcceptableResponse(const ResponseContext &context);
     std::string serializationProblemJson(const ResponseContext &context);
     drogon::HttpResponsePtr jsonResponse(const Json::Value &body, const ResponseContext &context = {});
-    drogon::HttpResponsePtr problemResponse(int status, std::string_view type, std::string_view title, std::string detail, const ResponseContext &context = {});
+    drogon::HttpResponsePtr problemResponse(int status, std::string_view typeUri, std::string_view logType, std::string_view title, std::string detail, const ResponseContext &context = {});
     drogon::HttpResponsePtr problemResponse(const RequestErrors &error, const ResponseContext &context = {});
     drogon::HttpResponsePtr problemResponse(const ValidationError &error, const ResponseContext &context = {});
 }

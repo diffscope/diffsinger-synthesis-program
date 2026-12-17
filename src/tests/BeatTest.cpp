@@ -150,7 +150,8 @@ namespace dssp::tests {
         EXPECT_EQ(list->tempo[0].sampleRate, 22050);
 
         const auto json = api_v1::toJson(api_v1::toDto(*list));
-        EXPECT_EQ(json["tempo"][0]["preferredAudioSampleRate"].asUInt(), 22050);
+        EXPECT_EQ(json["tempo"][0]["inputAudio"]["preferredSampleRate"].asUInt(), 22050U);
+        EXPECT_EQ(json["tempo"][0]["inputAudio"]["preferredChannelCount"].asUInt(), 1U);
 
         auto pool = m_environment->inferences("extraction-tempo");
         ASSERT_TRUE(pool);

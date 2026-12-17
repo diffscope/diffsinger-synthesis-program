@@ -15,11 +15,17 @@ namespace dssp::api_v1 {
 
         METHOD_LIST_BEGIN
             ADD_METHOD_TO(DiscoveryController::catalog, "/.well-known/api-catalog", drogon::Get);
-            ADD_METHOD_TO(DiscoveryController::specification, "/v1/openapi.json", drogon::Get);
+            ADD_METHOD_TO(DiscoveryController::openApiSpecification, "/v1/x-docs/api/openapi.json", drogon::Get);
+            ADD_METHOD_TO(DiscoveryController::implementationDocument, "/v1/x-docs/implementation.md", drogon::Get);
+            ADD_METHOD_TO(DiscoveryController::protocolDocument, "/v1/x-docs/api/protocol.md", drogon::Get);
+            ADD_METHOD_TO(DiscoveryController::diffSingerDocument, "/v1/x-docs/architectures/diffsinger.md", drogon::Get);
         METHOD_LIST_END
 
         void catalog(const drogon::HttpRequestPtr &, http::Callback &&) const;
-        void specification(const drogon::HttpRequestPtr &, http::Callback &&) const;
+        void openApiSpecification(const drogon::HttpRequestPtr &, http::Callback &&) const;
+        void implementationDocument(const drogon::HttpRequestPtr &, http::Callback &&) const;
+        void protocolDocument(const drogon::HttpRequestPtr &, http::Callback &&) const;
+        void diffSingerDocument(const drogon::HttpRequestPtr &, http::Callback &&) const;
 
     private:
         std::shared_ptr<http::RequestLifetimeRegistry> m_lifetime;

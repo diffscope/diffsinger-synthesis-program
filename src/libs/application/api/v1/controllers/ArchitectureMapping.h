@@ -29,8 +29,10 @@ namespace dssp::api_v1 {
     arch::AudioInput toArchitecture(dto::AudioRequest);
     arch::MediaPreferences toArchitecture(dto::MediaQuery);
 
+    dto::AudioOutputCapabilities toDto(arch::AudioOutputCapabilities);
     dto::AST toDto(arch::AST);
     dto::ParameterPresentation toDto(arch::ParameterPresentation);
+    dto::ParameterDefinition toDto(arch::ParameterDefinition);
     dto::ArchitectureMetadata toDto(arch::ArchitectureMetadata);
     dto::GroupMetadata toDto(arch::GroupMetadata);
     dto::GroupLanguageInfo toDto(arch::GroupLanguageInfo);

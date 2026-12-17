@@ -175,7 +175,7 @@ namespace dssp::arch_diffsinger {
         const auto name = stageName(stage);
         const auto found = singer.stages.find(std::string(name));
         if (found == singer.stages.end() || !found->second.spec) {
-            return fail<arch::SynthesisErrors>(arch::InvalidInputError(locale.text("diffsinger.singer_operation_unavailable", "Singer {0} does not provide {1}", singer.info.id, name)));
+            return fail<arch::SynthesisErrors>(arch::InvalidInputError(arch::InputErrorCategory::UnsupportedCapability, locale.text("diffsinger.singer_operation_unavailable", "Singer {0} does not provide {1}", singer.info.id, name)));
         }
 
         switch (stage) {

@@ -174,7 +174,7 @@ namespace dssp::arch_diffsinger {
         for (const auto &source : context.sources) {
             const auto found = source.singer->stages.find(std::string(stage));
             if (found == source.singer->stages.end() || !found->second.spec) {
-                return fail<arch::SynthesisErrors>(arch::InvalidInputError(context.locale.text("diffsinger.singer_stage_unavailable", "Singer {0} does not provide stage {1}", source.singer->info.id, stage)));
+                return fail<arch::SynthesisErrors>(arch::InvalidInputError(arch::InputErrorCategory::UnsupportedCapability, context.locale.text("diffsinger.singer_stage_unavailable", "Singer {0} does not provide stage {1}", source.singer->info.id, stage)));
             }
             const auto &record = found->second;
             if (!record.usesSpeakers) {

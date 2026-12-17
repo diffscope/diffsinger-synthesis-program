@@ -29,8 +29,8 @@ namespace dssp::arch {
         virtual CatalogResult<ArchitectureMetadata> metadata(const CatalogOptions &) const = 0;
         virtual CatalogResult<std::vector<SingerInfo>> singers(const CatalogOptions &) const = 0;
         virtual CatalogResult<std::optional<SingerInfo>> singer(const ResourceQuery &) const = 0;
-        virtual CatalogResult<std::string> avatar(const SingerMediaQuery &) const = 0;
-        virtual CatalogResult<std::string> background(const SingerMediaQuery &) const = 0;
+        virtual CatalogResult<std::optional<std::string>> avatar(const SingerMediaQuery &) const = 0;
+        virtual CatalogResult<std::optional<std::string>> background(const SingerMediaQuery &) const = 0;
         virtual CatalogResult<std::vector<SingerDemoAudio>> demoAudio(const SingerMediaQuery &) const = 0;
         virtual CatalogResult<std::vector<GroupMetadata>> groups(const CatalogOptions &) const = 0;
         virtual CatalogResult<std::optional<GroupMetadata>> group(const ResourceQuery &) const = 0;

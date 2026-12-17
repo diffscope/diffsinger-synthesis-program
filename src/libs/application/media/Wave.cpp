@@ -69,6 +69,30 @@ namespace dssp::media {
         }
     }
 
+    std::optional<WaveInfo> inspectWave(std::span<const char> bytes) {
+        if (bytes.empty()) {
+            return std::nullopt;
+        }
+
+        drwav reader{};
+        if (!drwav_init_memory(&reader, bytes.data(), bytes.size(), nullptr)) {
+            return std::nullopt;
+        }
+
+        const auto cleanup = stdc::make_scope_guard([&] { drwav_uninit(&reader); });
+        if (!reader.sampleRate || !reader.channels) {
+            return std::nullopt;
+        }
+
+        WaveInfo info;
+        info.sampleRate = reader.sampleRate;
+        info.channelCount = reader.channels;
+        if (reader.translatedFormatTag != 0) {
+            info.codec = std::to_string(reader.translatedFormatTag);
+        }
+        return info;
+    }
+
     std::expected<WaveAudio, MediaInputErrors> readWaveDataUrl(std::string_view url, std::stop_token stop, const localization::Context &locale) {
         auto bytes = waveBytes(url, locale);
         if (!bytes) {

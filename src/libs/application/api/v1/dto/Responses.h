@@ -8,16 +8,56 @@
 namespace dssp::api_v1::dto {
 
     struct ApiVersion {
-        double major = 0;
-        double minor = 0;
+        std::uint32_t major = 1;
+        std::uint32_t minor = 0;
     };
 
-    struct ApplicationInfo {
-        ApiVersion apiVersion;
+    struct ServerMediaCapabilities {
+        std::vector<std::string> inputSchemes;
+        std::vector<std::string> outputSchemes;
+        std::optional<std::uint64_t> maxPayloadBytes;
+    };
+
+    struct ServerCapabilities {
+        bool synthesis = true;
+        bool extraction = true;
+        bool streaming = true;
+        std::optional<ServerMediaCapabilities> media;
+    };
+
+    struct ServerImplementationInfo {
+        std::string name;
+        std::optional<std::string> version;
     };
 
     struct ApplicationInfoResponse {
-        ApplicationInfo dssp;
+        ApiVersion apiVersion;
+        ServerCapabilities capabilities;
+        std::optional<ServerImplementationInfo> server;
+    };
+
+    template <class T>
+    struct ItemsResponse {
+        std::vector<T> items;
+    };
+
+    struct AudioInputCapabilities {
+        std::uint32_t preferredSampleRate = 1;
+        std::optional<std::uint32_t> preferredChannelCount;
+        std::optional<std::vector<std::string>> acceptableFormats;
+        std::optional<std::vector<std::string>> acceptableSchemes;
+        std::optional<std::vector<std::uint32_t>> acceptableSampleRates;
+        std::optional<std::vector<std::uint32_t>> acceptableChannelCounts;
+        std::optional<double> maxDuration;
+    };
+
+    struct AudioOutputCapabilities {
+        std::optional<std::uint32_t> nativeSampleRate;
+        std::optional<std::uint32_t> nativeChannelCount;
+        std::vector<std::string> supportedFormats;
+        std::vector<std::string> supportedSchemes;
+        std::vector<std::uint32_t> supportedSampleRates;
+        std::vector<std::uint32_t> supportedChannelCounts;
     };
 
     struct AST {
@@ -36,8 +76,6 @@ namespace dssp::api_v1::dto {
     };
 
     struct ParameterPresentation {
-        std::string name;
-        double defaultValue = 0;
         bool showBaseline = false;
         double baselineValue = 0;
         FillMode fillMode = FillMode::No;
@@ -46,14 +84,22 @@ namespace dssp::api_v1::dto {
         AST displayValueInverseMappingExpression;
         std::string displayValuePrefix;
         std::string displayValueSuffix;
-        unsigned displayValueDecimalPlaces = 0;
+        unsigned displayValueDecimalPlaces = 2;
+    };
+
+    struct ParameterDefinition {
+        std::string id;
+        std::string name;
+        double defaultValue = 0;
+        std::optional<ParameterPresentation> presentation;
     };
 
     struct ArchitectureMetadata {
         std::string id;
         std::string name;
-        std::map<std::string, ParameterPresentation> parameters;
+        std::vector<ParameterDefinition> parameters;
         Json::Value defaultArchExtra;
+        std::optional<Json::Value> archExtraSchema;
     };
 
     enum class PronunciationMode {
@@ -99,6 +145,7 @@ namespace dssp::api_v1::dto {
         std::map<std::string, std::variant<DirectParameter, IndirectParameter>> parameterPipeline;
         std::vector<std::string> audioDependencies;
         bool mixable = false;
+        std::optional<AudioOutputCapabilities> outputAudio;
         Json::Value archSpecificInfo;
     };
 
@@ -110,14 +157,15 @@ namespace dssp::api_v1::dto {
         std::string defaultLanguage;
         Json::Value archSpecificInfo;
         Json::Value defaultExtra;
+        std::optional<Json::Value> extraSchema;
     };
 
     struct SingerAvatarResponse {
-        std::string avatarUrl;
+        std::optional<std::string> avatarUrl;
     };
 
     struct SingerBackgroundResponse {
-        std::string backgroundUrl;
+        std::optional<std::string> backgroundUrl;
     };
 
     struct SingerDemoAudio {
@@ -128,10 +176,7 @@ namespace dssp::api_v1::dto {
     struct ExtractorInfo {
         std::string id;
         std::string name;
-        std::uint32_t preferredAudioSampleRate = 1;
-        std::optional<std::vector<std::string>> acceptableFormats;
-        std::optional<std::vector<std::string>> acceptableSchemes;
-        std::optional<std::vector<std::uint32_t>> acceptableAudioSampleRates;
+        AudioInputCapabilities inputAudio;
     };
 
     struct SeparationTrackInfo {
@@ -140,6 +185,7 @@ namespace dssp::api_v1::dto {
 
     struct SeparationExtractorInfo : ExtractorInfo {
         std::vector<SeparationTrackInfo> tracks;
+        std::optional<AudioOutputCapabilities> outputAudio;
     };
 
     struct ExtractorList {
@@ -149,14 +195,15 @@ namespace dssp::api_v1::dto {
         std::vector<SeparationExtractorInfo> separation;
     };
 
-    struct EnvTagResponse {
-        std::string envTag;
-    };
-
     template <class Output>
     struct Response {
         Output output;
     };
+
+    struct EnvTagOutput {
+        std::string envTag;
+    };
+    using EnvTagResponse = Response<EnvTagOutput>;
 
     struct Pronunciation {
         std::string pronunciation;

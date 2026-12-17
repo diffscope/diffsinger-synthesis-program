@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
 #include <exception>
 #include <string>
 #include <utility>
@@ -281,6 +282,17 @@ namespace dssp::arch_diffsinger {
 
             record.technicallyMixable = completeLanguagePipeline && duration->spec && pitch->spec && variance->spec && duration->usesSpeakers && variance->usesSpeakers && acoustic->usesSpeakers && !record.speakers.empty();
             group.mixable = record.technicallyMixable && record.permitsMixing;
+            arch::AudioOutputCapabilities outputAudio;
+            outputAudio.nativeChannelCount = 1;
+            outputAudio.supportedFormats = {"audio/wav; codecs=3"};
+            outputAudio.supportedSchemes = {"data"};
+            outputAudio.supportedChannelCounts = {1};
+            if (vocoderConfiguration->sampleRate > 0) {
+                const auto rate = static_cast<std::uint32_t>(vocoderConfiguration->sampleRate);
+                outputAudio.nativeSampleRate = rate;
+                outputAudio.supportedSampleRates = {rate};
+            }
+            group.outputAudio = std::move(outputAudio);
 
             // Effective imports include every language and every stage, with exact
             // resolved versions and recursive resources; public speaker selection
@@ -340,7 +352,16 @@ namespace dssp::arch_diffsinger {
         });
     }
 
-    arch::CatalogResult<arch::SingerInfo> singerInfo(const SingerRecord &record, const arch::CatalogOptions &display) {
+    arch::CatalogResult<arch::SingerInfo> singerInfo(const SingerRecord &record, const arch::CatalogOptions &display, const localization::Catalog &translations) {
+        std::map<std::string, std::string> schemaText;
+        for (const auto key : {"schemaSingerExtraTitle", "schemaSingerExtraDescription", "schemaSpeakerTitle", "schemaSpeakerDescription"}) {
+            auto translated = translations.text(key, display.acceptLanguage);
+            if (!translated) {
+                return fail<arch::CatalogErrors>(arch::OperationError("Cannot localize DiffSinger singer schema metadata", translated.error().clone()));
+            }
+            schemaText.emplace(key, std::move(*translated));
+        }
+
         auto result = record.info;
         auto name = inference::localize(record.name, display.acceptLanguage, result.id);
         if (!name) {
@@ -350,16 +371,39 @@ namespace dssp::arch_diffsinger {
         result.name = std::move(*name);
         auto &speakers = result.archSpecificInfo["speakers"];
         speakers = Json::Value(Json::arrayValue);
-        for (const auto &speaker : record.speakers) {
-            auto title = inference::localize(speaker.name, display.acceptLanguage, speaker.id);
-            if (!title) {
-                return fail<arch::CatalogErrors>(arch::OperationError("Cannot localize speaker name for " + speaker.id, title.error().clone()));
+        Json::Value extraSchema(Json::objectValue);
+        extraSchema["$schema"] = "https://json-schema.org/draft/2020-12/schema";
+        extraSchema["type"] = "object";
+        extraSchema["title"] = schemaText.at("schemaSingerExtraTitle");
+        extraSchema["description"] = schemaText.at("schemaSingerExtraDescription");
+        auto &speakerSchema = extraSchema["properties"]["speaker"];
+        speakerSchema = Json::Value(Json::objectValue);
+        speakerSchema["type"] = "string";
+        speakerSchema["title"] = schemaText.at("schemaSpeakerTitle");
+        speakerSchema["description"] = schemaText.at("schemaSpeakerDescription");
+        speakerSchema["default"] = result.defaultExtra["speaker"];
+        if (record.speakers.empty()) {
+            speakerSchema["const"] = "";
+        } else {
+            auto &choices = speakerSchema["oneOf"];
+            choices = Json::Value(Json::arrayValue);
+            for (const auto &speaker : record.speakers) {
+                auto title = inference::localize(speaker.name, display.acceptLanguage, speaker.id);
+                if (!title) {
+                    return fail<arch::CatalogErrors>(arch::OperationError("Cannot localize speaker name for " + speaker.id, title.error().clone()));
+                }
+                Json::Value info(Json::objectValue);
+                info["id"] = speaker.id;
+                info["name"] = *title;
+                speakers.append(std::move(info));
+
+                Json::Value choice(Json::objectValue);
+                choice["const"] = speaker.id;
+                choice["title"] = std::move(*title);
+                choices.append(std::move(choice));
             }
-            Json::Value info(Json::objectValue);
-            info["id"] = speaker.id;
-            info["name"] = std::move(*title);
-            speakers.append(std::move(info));
         }
+        result.extraSchema = std::move(extraSchema);
         return result;
     }
 

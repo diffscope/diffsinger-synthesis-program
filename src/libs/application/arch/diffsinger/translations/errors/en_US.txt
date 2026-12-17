@@ -26,7 +26,9 @@ en_US {
     parameter_retake_invalid { "Invalid retake for parameter {0}" }
     piece_duration_nonnegative { "Piece duration must be finite and nonnegative" }
     pitch_retake_nonempty_piece_required { "Pitch retake requires a nonempty piece time axis" }
+    resource_channel_count_unacceptable { "acceptableChannelCounts does not accept the resource channel count" }
     resource_format_unacceptable { "acceptableFormats does not accept the resource format {0}" }
+    resource_sample_rate_unacceptable { "acceptableSampleRates does not accept the resource sample rate" }
     resource_scheme_unacceptable { "acceptableSchemes does not accept the resource scheme data" }
     singer_not_found { "Singer does not exist: {0}" }
     singer_operation_unavailable { "Singer {0} does not provide {1}" }
@@ -37,7 +39,9 @@ en_US {
     speaker_mix_row_invalid { "Speaker mix row {0} must contain N-1 finite weights in [0,1] with sum at most 1" }
     stage_phoneme_language_unsupported { "Stage {0} does not accept phoneme language ''{1}'' for token {2}" }
     stage_phoneme_token_unsupported { "Stage {0} word {1} phoneme {2} does not accept token {3}" }
-    synth_audio_format_unacceptable { "acceptableFormats does not accept the synthesized audio format audio/wav" }
+    synth_audio_channel_count_unacceptable { "acceptableChannelCounts does not accept the synthesized audio channel count 1" }
+    synth_audio_format_unacceptable { "acceptableFormats does not accept the synthesized audio format audio/wav; codecs=3" }
+    synth_audio_sample_rate_unacceptable { "acceptableSampleRates does not accept the synthesized audio sample rate {0}" }
     synth_audio_scheme_unacceptable { "acceptableSchemes does not accept the synthesized audio scheme data" }
     synth_audio_wav_size_exceeded { "Piece duration exceeds the float32 RIFF WAV output limit" }
 }

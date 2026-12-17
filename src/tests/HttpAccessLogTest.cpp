@@ -3,7 +3,9 @@
 #include <cstdint>
 #include <format>
 #include <future>
+#include <map>
 #include <memory>
+#include <optional>
 #include <set>
 #include <stop_token>
 #include <string>
@@ -24,9 +26,9 @@
 #include <dsspapiv1/Controllers.h>
 #include <dssphttp/AccessLog.h>
 #include <dssptests/LogCapture.h>
+#include <dssptests/TestAnalysisPackage.h>
 #include <dssptests/TestArchitecture.h>
 #include <dssptests/TestFiles.h>
-#include <dssptests/TestAnalysisPackage.h>
 
 namespace dssp::tests {
     namespace {
@@ -62,7 +64,8 @@ namespace dssp::tests {
         const std::set<std::string> singerIds{
             "Vendor/voices=1.0:singer/main", "Vendor/voices=2.0:singer/main",
             "Vendor/voices=1.0:singer/avatar", "Vendor/voices=1.0:singer/background", "Vendor/voices=1.0:singer/demo-audio",
-            "Vendor/voice/packages=1.2.3.4:singer/Lead_Voice-1"
+            "Vendor/voice/packages=1.2.3.4:singer/Lead_Voice-1",
+            "arbitrary/id/with:slashes/and?reserved#chars"
         };
 
         implementation->onSinger = [&](const arch::ResourceQuery &query) -> arch::CatalogResult<std::optional<arch::SingerInfo>> {
@@ -99,7 +102,7 @@ namespace dssp::tests {
             return std::optional{groupMetadata(query.display)};
         };
 
-        implementation->onAvatar = [&](const arch::SingerMediaQuery &query) -> arch::CatalogResult<std::string> {
+        implementation->onAvatar = [&](const arch::SingerMediaQuery &query) -> arch::CatalogResult<std::optional<std::string>> {
             if (!singerIds.contains(query.singer.id)) {
                 return fail<arch::CatalogErrors>(arch::ResourceNotFoundError("Unknown singer: " + query.singer.id));
             }
@@ -107,14 +110,14 @@ namespace dssp::tests {
                 EXPECT_EQ(query.media.acceptableFormats, (std::vector<std::string>{"image/png", "application/vnd.example+json"}));
                 EXPECT_EQ(query.media.acceptableSchemes, (std::vector<std::string>{"data", "https"}));
             }
-            return "data:application/octet-stream;base64," + drogon::utils::base64Encode(query.singer.id);
+            return std::optional<std::string>{"data:application/octet-stream;base64," + drogon::utils::base64Encode(query.singer.id)};
         };
 
-        implementation->onBackground = [&](const arch::SingerMediaQuery &query) -> arch::CatalogResult<std::string> {
+        implementation->onBackground = [&](const arch::SingerMediaQuery &query) -> arch::CatalogResult<std::optional<std::string>> {
             if (!singerIds.contains(query.singer.id)) {
                 return fail<arch::CatalogErrors>(arch::ResourceNotFoundError("Unknown singer: " + query.singer.id));
             }
-            return "data:application/octet-stream;base64," + drogon::utils::base64Encode(query.singer.id);
+            return std::optional<std::string>{"data:application/octet-stream;base64," + drogon::utils::base64Encode(query.singer.id)};
         };
 
         implementation->onDemoAudio = [&](const arch::SingerMediaQuery &query) -> arch::CatalogResult<std::vector<arch::SingerDemoAudio>> {
@@ -192,10 +195,10 @@ namespace dssp::tests {
         readinessClient->disconnect();
         ASSERT_EQ(ready, std::future_status::ready);
         auto client = drogon::HttpClient::newHttpClient("127.0.0.1", port, false, clientLoop.getLoop());
-        const std::string successBody = R"({"context":{"arch":"diffsinger","archExtra":null,"singer":{"id":"ok","extra":null}},"input":{"notes":[{"lyric":"private-lyric","language":"eng"}]}})";
-        const std::string failureBody = R"({"context":{"arch":"diffsinger","archExtra":null,"singer":{"id":"failure","extra":null}},"input":{"notes":[{"lyric":"private-lyric","language":"eng"}]}})";
-        const auto noteExtractorPath = "/v1/extractor/note/" + drogon::utils::urlEncodeComponent(analysisNoteId);
-        const auto pitchExtractorPath = "/v1/extractor/pitch/" + drogon::utils::urlEncodeComponent(analysisPitchId);
+        const std::string successBody = R"({"context":{"arch":"diffsinger","singer":{"id":"ok"}},"input":{"notes":[{"lyric":"private-lyric","language":"eng"}]}})";
+        const std::string failureBody = R"({"context":{"arch":"diffsinger","singer":{"id":"failure"}},"input":{"notes":[{"lyric":"private-lyric","language":"eng"}]}})";
+        const auto noteExtractorQuery = "id=" + drogon::utils::urlEncodeComponent(analysisNoteId);
+        const auto pitchExtractorQuery = "id=" + drogon::utils::urlEncodeComponent(analysisPitchId);
         Json::Value unsupportedAudio;
         unsupportedAudio["extractor"] = analysisNoteId;
         unsupportedAudio["input"]["audioUrl"] = "https://example.invalid/a.wav";
@@ -208,7 +211,7 @@ namespace dssp::tests {
             std::string_view contentType = "application/json";
             std::string jsonField;
             std::string jsonValue;
-            bool jsonArray = false;
+            bool itemsEnvelope = false;
             std::string query;
             bool groupMetadata = false;
             std::string acceptLanguage;
@@ -218,27 +221,38 @@ namespace dssp::tests {
             {drogon::Get, "/.well-known/api-catalog", {}, 200},
             {drogon::Head, "/.well-known/api-catalog", {}, 200},
             {drogon::Post, "/.well-known/api-catalog", {}, 405},
-            {drogon::Get, "/v1/openapi.json", {}, 200, "application/json", "openapi", "3.2.0"},
-            {drogon::Head, "/v1/openapi.json", {}, 200},
-            {drogon::Post, "/v1/openapi.json", {}, 405},
+            {drogon::Get, "/v1/x-docs/api/openapi.json", {}, 200, "application/json", "openapi", "3.2.0"},
+            {drogon::Head, "/v1/x-docs/api/openapi.json", {}, 200},
+            {drogon::Post, "/v1/x-docs/api/openapi.json", {}, 405},
+            {drogon::Get, "/v1/x-docs/implementation.md", {}, 200},
+            {drogon::Head, "/v1/x-docs/implementation.md", {}, 200},
+            {drogon::Post, "/v1/x-docs/implementation.md", {}, 405},
+            {drogon::Get, "/v1/x-docs/api/protocol.md", {}, 200},
+            {drogon::Head, "/v1/x-docs/api/protocol.md", {}, 200},
+            {drogon::Post, "/v1/x-docs/api/protocol.md", {}, 405},
+            {drogon::Get, "/v1/x-docs/architectures/diffsinger.md", {}, 200},
+            {drogon::Head, "/v1/x-docs/architectures/diffsinger.md", {}, 200},
+            {drogon::Post, "/v1/x-docs/architectures/diffsinger.md", {}, 405},
             {drogon::Get, "/v1/info", {}, 200},
             {drogon::Head, "/v1/info", {}, 200},
-            {drogon::Get, "/v1/singer", {}, 200},
-            {drogon::Get, "/v1/arch", {}, 200, "application/json", "id", "diffsinger", true},
-            {drogon::Get, "/v1/arch/diffsinger", {}, 200, "application/json", "id", "diffsinger"},
-            {drogon::Get, "/v1/arch/diffsinger/group", {}, 200, "application/json", "id", "group", true, {}, true, "ja-JP"},
-            {drogon::Get, "/v1/arch/diffsinger/group/group", {}, 200, "application/json", "id", "group", false, {}, true, "ja-JP"},
-            {drogon::Get, "/v1/arch/diffsinger/group/missing", {}, 404},
-            {drogon::Get, "/v1/extractor", {}, 200},
-            {drogon::Get, noteExtractorPath, {}, 200, "application/json", "id", analysisNoteId},
-            {drogon::Get, pitchExtractorPath, {}, 200, "application/json", "id", analysisPitchId},
-            {drogon::Get, "/v1/extractor/pitch/" + drogon::utils::urlEncodeComponent(analysisNoteId), {}, 404},
-            {drogon::Get, "/v1/extractor/note/" + drogon::utils::urlEncodeComponent(drogon::utils::urlEncodeComponent(analysisNoteId)), {}, 404},
+            {drogon::Get, "/v1/singers", {}, 200},
+            {drogon::Get, "/v1/singers", {}, 400, "application/json", {}, {}, false, "group=group"},
+            {drogon::Get, "/v1/architectures", {}, 200, "application/json", "id", "diffsinger", true},
+            {drogon::Get, "/v1/architecture", {}, 200, "application/json", "id", "diffsinger", false, "id=diffsinger"},
+            {drogon::Get, "/v1/architecture", {}, 400},
+            {drogon::Get, "/v1/groups", {}, 200, "application/json", "id", "group", true, "arch=diffsinger", true, "ja-JP"},
+            {drogon::Get, "/v1/group", {}, 200, "application/json", "id", "group", false, "arch=diffsinger&id=group", true, "ja-JP"},
+            {drogon::Get, "/v1/group", {}, 404, "application/json", {}, {}, false, "arch=diffsinger&id=missing"},
+            {drogon::Get, "/v1/extractors", {}, 200},
+            {drogon::Get, "/v1/extractor/note", {}, 200, "application/json", "id", analysisNoteId, false, noteExtractorQuery},
+            {drogon::Get, "/v1/extractor/pitch", {}, 200, "application/json", "id", analysisPitchId, false, pitchExtractorQuery},
+            {drogon::Get, "/v1/extractor/pitch", {}, 404, "application/json", {}, {}, false, noteExtractorQuery},
+            {drogon::Get, "/v1/extractor/note", {}, 404, "application/json", {}, {}, false, "id=" + drogon::utils::urlEncodeComponent(drogon::utils::urlEncodeComponent(analysisNoteId))},
             {drogon::Post, "/v1/extract/note", "{", 400},
             {drogon::Post, "/v1/extract/note", unsupportedAudioBody, 422},
             {drogon::Post, "/v1/extract/tempo", "{}", 400},
             {drogon::Post, "/v1/extract/separation", "{}", 400},
-            {drogon::Get, "/v1/arch/unsupported", {}, 404},
+            {drogon::Get, "/v1/architecture", {}, 404, "application/json", {}, {}, false, "id=unsupported"},
             {drogon::Get, "/v1/missing", {}, 404},
             {drogon::Get, "/v1/synth/pronunciation", {}, 405},
             {drogon::Post, "/v1/synth/pronunciation", "{", 400},
@@ -251,28 +265,28 @@ namespace dssp::tests {
         };
 
         for (const auto &id : singerIds) {
-            // Encode only the ID component, then send the resulting path verbatim.
-            // Encoding the entire path again would turn %2F into %252F.
-            const auto path = "/v1/arch/diffsinger/singer/" + drogon::utils::urlEncodeComponent(id);
+            const auto idQuery = "arch=diffsinger&id=" + drogon::utils::urlEncodeComponent(id);
             const auto mediaUrl = "data:application/octet-stream;base64," + drogon::utils::base64Encode(id);
-            cases.push_back({drogon::Get, path, {}, 200, "application/json", "id", id});
-            cases.push_back({drogon::Get, path + "/avatar", {}, 200, "application/json", "avatarUrl", mediaUrl});
-            cases.push_back({drogon::Get, path + "/background", {}, 200, "application/json", "backgroundUrl", mediaUrl});
-            cases.push_back({drogon::Get, path + "/demo-audio", {}, 200, "application/json", "name", id, true});
+            cases.push_back({drogon::Get, "/v1/singer", {}, 200, "application/json", "id", id, false, idQuery});
+            cases.push_back({drogon::Get, "/v1/singer/avatar", {}, 200, "application/json", "avatarUrl", mediaUrl, false, idQuery});
+            cases.push_back({drogon::Get, "/v1/singer/background", {}, 200, "application/json", "backgroundUrl", mediaUrl, false, idQuery});
+            cases.push_back({drogon::Get, "/v1/singer/demo-audio", {}, 200, "application/json", "name", id, true, idQuery});
         }
 
-        cases.push_back({drogon::Get, "/v1/arch/diffsinger/singer/Vendor%2fvoices%3d1.0%3asinger%2fmain", {}, 200, "application/json", "id", "Vendor/voices=1.0:singer/main"});
-        cases.push_back({drogon::Get, "/v1/arch/diffsinger/singer/" + drogon::utils::urlEncodeComponent(drogon::utils::urlEncodeComponent("Vendor/voices=1.0:singer/main")), {}, 404});
-        cases.push_back({drogon::Get, "/v1/arch/diffsinger/singer/Vendor%252Fvoices%3D1.0%3Asinger%2Fmain", {}, 404});
-        const auto queryPath = "/v1/arch/diffsinger/singer/" + drogon::utils::urlEncodeComponent("Vendor/voices=1.0:singer/main") + "/avatar";
+        const auto baseMediaQuery = "arch=diffsinger&id=" + drogon::utils::urlEncodeComponent("Vendor/voices=1.0:singer/main");
         const auto queryMedia = "data:application/octet-stream;base64," + drogon::utils::base64Encode("Vendor/voices=1.0:singer/main");
-        const auto query = "acceptableFormats=" + drogon::utils::urlEncodeComponent("image/png") + ',' + drogon::utils::urlEncodeComponent("application/vnd.example+json") + "&acceptableSchemes=data,https";
-        cases.push_back({drogon::Get, queryPath, {}, 200, "application/json", "avatarUrl", queryMedia, false, query});
-        cases.push_back({drogon::Get, queryPath, {}, 400, "application/json", {}, {}, false, "acceptableFormats=audio%2Fwav%2Caudio%2Fflac"});
-        cases.push_back({drogon::Get, queryPath, {}, 400, "application/json", {}, {}, false, "acceptableFormats=application%2Fvnd.example+json"});
-        cases.push_back({drogon::Get, queryPath, {}, 400, "application/json", {}, {}, false, "acceptableFormats=application%2Fvnd.example%252Bjson"});
+        const auto explodedQuery = baseMediaQuery
+            + "&acceptableFormats=" + drogon::utils::urlEncodeComponent("image/png")
+            + "&acceptableFormats=" + drogon::utils::urlEncodeComponent("application/vnd.example+json")
+            + "&acceptableSchemes=data&acceptableSchemes=https";
+        cases.push_back({drogon::Get, "/v1/singer/avatar", {}, 200, "application/json", "avatarUrl", queryMedia, false, explodedQuery});
+        cases.push_back({drogon::Get, "/v1/singer/avatar", {}, 400, "application/json", {}, {}, false, baseMediaQuery + "&acceptableFormats=audio%2Fwav%2Caudio%2Fflac"});
+        cases.push_back({drogon::Get, "/v1/singer/avatar", {}, 400, "application/json", {}, {}, false, baseMediaQuery + "&acceptableFormats=application%2Fvnd.example+json"});
+        cases.push_back({drogon::Get, "/v1/singer/avatar", {}, 400, "application/json", {}, {}, false, baseMediaQuery + "&acceptableFormats=application%2Fvnd.example%252Bjson"});
+
         std::set<std::string> ids;
-        std::string catalogLength, specificationLength;
+        std::string catalogLength;
+        std::map<std::string, std::string> documentLengths;
         for (std::size_t i = 0; i < cases.size(); ++i) {
             const auto &item = cases[i];
             auto request = drogon::HttpRequest::newHttpRequest();
@@ -308,24 +322,25 @@ namespace dssp::tests {
                 }
                 EXPECT_EQ(response->getHeader("content-length"), catalogLength);
             }
-            if (item.status == 200 && item.path == "/v1/openapi.json") {
-                EXPECT_EQ(response->contentTypeString(), "application/json");
+            if (item.status == 200 && item.path.starts_with("/v1/x-docs/")) {
+                const auto expectedType = item.path.ends_with(".json") ? "application/json" : "text/markdown; charset=utf-8";
+                EXPECT_EQ(response->contentTypeString(), expectedType);
                 if (item.method == drogon::Get) {
-                    specificationLength = std::to_string(response->body().size());
+                    documentLengths[item.path] = std::to_string(response->body().size());
                     EXPECT_FALSE(response->body().empty());
                 } else {
                     EXPECT_TRUE(response->body().empty());
                 }
-                EXPECT_EQ(response->getHeader("content-length"), specificationLength);
+                EXPECT_EQ(response->getHeader("content-length"), documentLengths[item.path]);
             }
             if (!item.jsonField.empty()) {
                 const auto json = response->getJsonObject();
                 ASSERT_NE(json, nullptr);
-                if (item.jsonArray) {
-                    ASSERT_TRUE(json->isArray());
-                    ASSERT_EQ(json->size(), 1U);
+                if (item.itemsEnvelope) {
+                    ASSERT_TRUE((*json)["items"].isArray());
+                    ASSERT_EQ((*json)["items"].size(), 1U);
                 }
-                const auto &object = item.jsonArray ? (*json)[0] : *json;
+                const auto &object = item.itemsEnvelope ? (*json)["items"][0] : *json;
                 ASSERT_TRUE(object.isObject());
                 ASSERT_TRUE(object[item.jsonField].isString());
                 EXPECT_EQ(object[item.jsonField].asString(), item.jsonValue);
@@ -342,10 +357,11 @@ namespace dssp::tests {
                     EXPECT_FALSE(object.isMember("defaultArchExtra"));
                     EXPECT_FALSE(object.isMember("pronunciationMode"));
                     EXPECT_FALSE(object.isMember("phonemeMode"));
-                } else if (item.path == "/v1/arch" || item.path == "/v1/arch/diffsinger") {
+                } else if (item.path == "/v1/architectures" || item.path == "/v1/architecture") {
+                    EXPECT_TRUE(object["parameters"].isArray());
                     EXPECT_TRUE(object.isMember("defaultArchExtra"));
                     EXPECT_TRUE(object["defaultArchExtra"].isNull());
-                } else if (item.jsonField == "id" && item.path.find("/singer/") != std::string::npos) {
+                } else if (item.path == "/v1/singer") {
                     EXPECT_FALSE(object.isMember("languages"));
                     EXPECT_EQ(object["defaultLanguage"].asString(), "eng");
                 }
@@ -353,15 +369,18 @@ namespace dssp::tests {
             if (item.status == 200 && item.path.starts_with("/v1/extractor")) {
                 const auto json = response->getJsonObject();
                 ASSERT_NE(json, nullptr);
-                if (item.path == "/v1/extractor") {
+                if (item.path == "/v1/extractors") {
                     EXPECT_TRUE((*json)["tempo"].empty());
                     EXPECT_TRUE((*json)["separation"].empty());
                     EXPECT_EQ((*json)["note"].size(), 1U);
                     EXPECT_EQ((*json)["pitch"].size(), 1U);
                 } else {
-                    EXPECT_EQ((*json)["acceptableFormats"][0].asString(), "audio/wav");
-                    EXPECT_EQ((*json)["acceptableSchemes"][0].asString(), "data");
-                    EXPECT_EQ((*json)["acceptableAudioSampleRates"][0], (*json)["preferredAudioSampleRate"]);
+                    const auto &inputAudio = (*json)["inputAudio"];
+                    ASSERT_TRUE(inputAudio.isObject());
+                    EXPECT_EQ(inputAudio["acceptableFormats"][0].asString(), "audio/wav");
+                    EXPECT_EQ(inputAudio["acceptableSchemes"][0].asString(), "data");
+                    EXPECT_EQ(inputAudio["acceptableSampleRates"][0], inputAudio["preferredSampleRate"]);
+                    EXPECT_EQ(inputAudio["preferredChannelCount"].asUInt(), 1U);
                 }
             }
             const auto records = capture.accessRecords();

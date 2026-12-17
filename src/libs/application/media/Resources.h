@@ -1,6 +1,7 @@
 #ifndef DSSP_MEDIA_RESOURCES_H
 #define DSSP_MEDIA_RESOURCES_H
 
+#include <cstdint>
 #include <expected>
 #include <filesystem>
 #include <memory>
@@ -15,6 +16,9 @@ namespace dssp::media {
     struct Resource {
         std::string mime;
         std::string dataUrl;
+        std::string codec;
+        std::uint32_t sampleRate = 0;
+        std::uint32_t channelCount = 0;
     };
 
     class Resources final {

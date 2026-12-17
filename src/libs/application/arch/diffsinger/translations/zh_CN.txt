@@ -12,4 +12,20 @@ zh_CN {
     tone_shift { "音区偏移" }
     unitCent { " 音分" }
     unitDecibel { " dB" }
+    schemaArchExtraTitle { "DiffSinger 合成选项" }
+    schemaArchExtraDescription { "用于 DiffSinger 合成的架构特定采样选项。" }
+    schemaStepsTitle { "采样步数" }
+    schemaStepsDescription { "各个合成阶段的扩散采样步数。" }
+    schemaStepsPitchTitle { "音高步数" }
+    schemaStepsPitchDescription { "音高预测阶段的采样步数。" }
+    schemaStepsVarianceTitle { "方差参数步数" }
+    schemaStepsVarianceDescription { "方差参数预测阶段的采样步数。" }
+    schemaStepsAcousticTitle { "声学步数" }
+    schemaStepsAcousticDescription { "声学频谱合成阶段的采样步数。" }
+    schemaDepthTitle { "浅层扩散深度" }
+    schemaDepthDescription { "声学合成的浅层扩散深度，取值范围为 0 到 1。" }
+    schemaSingerExtraTitle { "DiffSinger 歌手选项" }
+    schemaSingerExtraDescription { "用于 DiffSinger 合成的歌手特定选项。" }
+    schemaSpeakerTitle { "音色" }
+    schemaSpeakerDescription { "为该歌手选择的逻辑音色。" }
 }

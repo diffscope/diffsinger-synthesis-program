@@ -17,8 +17,8 @@ namespace dssp::arch_diffsinger {
         arch::CatalogResult<arch::ArchitectureMetadata> metadata(const arch::CatalogOptions &) const override;
         arch::CatalogResult<std::vector<arch::SingerInfo>> singers(const arch::CatalogOptions &) const override;
         arch::CatalogResult<std::optional<arch::SingerInfo>> singer(const arch::ResourceQuery &) const override;
-        arch::CatalogResult<std::string> avatar(const arch::SingerMediaQuery &) const override;
-        arch::CatalogResult<std::string> background(const arch::SingerMediaQuery &) const override;
+        arch::CatalogResult<std::optional<std::string>> avatar(const arch::SingerMediaQuery &) const override;
+        arch::CatalogResult<std::optional<std::string>> background(const arch::SingerMediaQuery &) const override;
         arch::CatalogResult<std::vector<arch::SingerDemoAudio>> demoAudio(const arch::SingerMediaQuery &) const override;
         arch::CatalogResult<std::vector<arch::GroupMetadata>> groups(const arch::CatalogOptions &) const override;
         arch::CatalogResult<std::optional<arch::GroupMetadata>> group(const arch::ResourceQuery &) const override;

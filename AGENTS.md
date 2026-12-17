@@ -16,7 +16,7 @@ DSSP (DiffSinger Synthesis Program) is a C++23 command-line service for singing 
 - `src/libs/application/arch/common/`: architecture-neutral synthesis contracts, types, and catalogs. `arch/diffsinger/` implements the DiffSinger backend.
 - `src/libs/application/http/`: reusable HTTP payload, response, media-query, access-log, and request-lifetime infrastructure. `api/v1/` owns version-specific DTOs, codecs, controllers, and domain-to-HTTP mappings.
 - `src/libs/3rdparty/`: repository-managed SynthRT extensions `srtsepinfer` and `srtbeatinfer`, including their shared APIs, DSP code, and inference-interpreter plugins. These directories are not Git submodules. Preserve their separate API, namespace, build, and license boundaries.
-- `src/tests/`: Google Test suites, fixtures, and test translation resources. `docs/open-api/1.0.json` describes the HTTP API surface represented by this service.
+- `src/tests/`: Google Test suites, fixtures, and test translation resources. `docs/v1/api/openapi.json` describes the HTTP API surface represented by this service.
 - `src/conf.cmake` and `cmake/`: build layout, plugin deployment, dependency deployment, and runtime checks.
 - `scripts/vcpkg-manifest/`: dependency manifest. `scripts/vcpkg-overrides/ports/` holds the project-specific pinned ports and `scripts/vcpkg-overrides/triplets/` the project triplets. `scripts/vcpkg-sources.json` names the vcpkg commit and the overlays, and `vcpkg-workspace.cmake` from https://github.com/stdware/dev-scripts prepares the dependency tree under `deps/`. There is no submodule.
 - `scripts/ci/` and `.github/`: packaging scripts and CI workflows. Inspect the current scripts before relying on their parameters or behavior.

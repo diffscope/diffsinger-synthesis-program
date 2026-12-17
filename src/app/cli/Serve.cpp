@@ -170,7 +170,7 @@ namespace dssp {
                     callback(http::problemResponse(failure, lifetime->responseContext(*request)));
                 });
 
-                api_v1::registerControllers(app, lifetime, *architectures, *extractionService, config->streamHeartbeatInterval);
+                api_v1::registerControllers(app, lifetime, *architectures, *extractionService, config->streamHeartbeatInterval, static_cast<std::uint64_t>(config->maxRequestBodySize));
 
                 app.setConnectionCallback([lifetime, accessLog](const trantor::TcpConnectionPtr &connection) {
                     accessLog->connectionChanged(connection);

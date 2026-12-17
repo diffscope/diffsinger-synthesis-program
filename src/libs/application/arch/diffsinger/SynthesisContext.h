@@ -2,6 +2,7 @@
 #define DSSP_ARCHDIFFSINGER_SYNTHESISCONTEXT_H
 
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -33,6 +34,7 @@ namespace dssp::arch_diffsinger {
     };
 
     arch::SynthesisResult<SynthesisOptions> synthesisOptions(const Json::Value &, const localization::Context &locale = {});
+    arch::SynthesisResult<SynthesisOptions> synthesisOptions(const std::optional<Json::Value> &, const localization::Context &locale = {});
     arch::SynthesisResult<SingerSource> singerSource(const SingerCatalog &, const arch::Singer &, const localization::Context &locale = {});
     arch::SynthesisResult<SynthesisContext> synthesisContext(const SingerCatalog &, const arch::MultiSingerContext &);
 }

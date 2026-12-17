@@ -1,5 +1,6 @@
 #include <atomic>
 #include <memory>
+#include <optional>
 #include <stop_token>
 #include <stdexcept>
 #include <string>
@@ -37,8 +38,10 @@ namespace dssp::tests {
             [&](const arch::Architecture &implementation, arch::PronunciationInput input, std::stop_token stop, arch::Completion<arch::PronunciationOutput> completion) {
                 EXPECT_EQ(implementation.id(), "diffsinger");
                 EXPECT_EQ(input.context.singer.id, "singer-A");
-                EXPECT_EQ(input.context.singer.extra["speaker"].asString(), "lead");
-                EXPECT_EQ(input.context.archExtra["preset"].asInt(), 7);
+                ASSERT_TRUE(input.context.singer.extra);
+                EXPECT_EQ((*input.context.singer.extra)["speaker"].asString(), "lead");
+                ASSERT_TRUE(input.context.archExtra);
+                EXPECT_EQ((*input.context.archExtra)["preset"].asInt(), 7);
                 ASSERT_EQ(input.notes.size(), 1U);
                 EXPECT_EQ(input.notes[0].language, "eng");
                 EXPECT_FALSE(stop.stop_requested());
@@ -98,27 +101,35 @@ namespace dssp::tests {
     TEST(ArchitectureDispatch, MediaQueryForwardsLanguageAndPreferencesWithoutNegotiation) {
         auto request = drogon::HttpRequest::newHttpRequest();
         request->addHeader("accept-language", "zh-CN,en;q=0.5");
-        request->setParameter("acceptableFormats", "Audio/FLAC,audio/wav");
-        request->setParameter("acceptableSchemes", "https,data");
+        request->setQueryParameter("arch", "diffsinger");
+        request->setQueryParameter("id", "singer-A");
+        request->setQueryParameter("acceptableFormats", "Audio/FLAC");
+        request->setQueryParameter("acceptableFormats", "audio/wav; codecs=3");
+        request->setQueryParameter("acceptableSchemes", "https");
+        request->setQueryParameter("acceptableSchemes", "data");
+        request->setQueryParameter("acceptableSampleRates", "44100");
+        request->setQueryParameter("acceptableChannelCounts", "2");
         drogon::HttpResponsePtr response;
         api_v1::detail::catalogMedia(
             *testCatalog(),
             request,
             [&](const auto &r) { response = r; },
-            "diffsinger",
-            "singer-A",
-            [](const arch::Architecture &implementation, const arch::SingerMediaQuery &query) -> arch::CatalogResult<std::string> {
+            [](const arch::Architecture &implementation, const arch::SingerMediaQuery &query) -> arch::CatalogResult<std::optional<std::string>> {
                 EXPECT_EQ(implementation.id(), "diffsinger");
                 EXPECT_EQ(query.singer.id, "singer-A");
                 EXPECT_EQ(query.singer.display.acceptLanguage, "zh-CN,en;q=0.5");
-                EXPECT_EQ(query.media.acceptableFormats, (std::vector<std::string>{"Audio/FLAC", "audio/wav"}));
+                EXPECT_EQ(query.media.acceptableFormats, (std::vector<std::string>{"Audio/FLAC", "audio/wav; codecs=3"}));
                 EXPECT_EQ(query.media.acceptableSchemes, (std::vector<std::string>{"https", "data"}));
-                return std::string{};
+                EXPECT_EQ(query.media.acceptableSampleRates, (std::vector<std::uint32_t>{44100}));
+                EXPECT_EQ(query.media.acceptableChannelCounts, (std::vector<std::uint32_t>{2}));
+                return std::nullopt;
             },
+            true,
             http::RequestLifetimeRegistry{}.responseContext(*request),
-            [](std::string url) { return api_v1::dto::SingerAvatarResponse{std::move(url)}; });
+            [](std::optional<std::string> url) { return api_v1::dto::SingerAvatarResponse{std::move(url)}; });
         ASSERT_NE(response, nullptr);
         EXPECT_EQ(response->statusCode(), drogon::k200OK);
+        EXPECT_TRUE((*response->getJsonObject())["avatarUrl"].isNull());
     }
 
     TEST(ArchitectureDispatch, DeferredFailurePreservesTheHttpErrorStatus) {

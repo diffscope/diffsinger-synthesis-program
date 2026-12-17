@@ -2,11 +2,23 @@
 #define DSSP_ARCH_ERRORS_H
 
 #include <expected>
+#include <source_location>
+#include <string>
 #include <string_view>
+#include <utility>
 
 #include <dssperror/ErrorSet.h>
 
 namespace dssp::arch {
+
+    enum class InputErrorCategory {
+        General,
+        ResourceNotFound,
+        UnsupportedCapability,
+        UnsupportedInputMedia,
+        UnsupportedOutputMedia,
+        LimitExceeded
+    };
 
     class ResourceNotFoundError final : public ErrorType<ResourceNotFoundError> {
     public:
@@ -17,7 +29,13 @@ namespace dssp::arch {
     class InvalidInputError final : public ErrorType<InvalidInputError> {
     public:
         using ErrorType::ErrorType;
+        InvalidInputError(InputErrorCategory category, std::string message, Ptr cause = {}, std::source_location location = std::source_location::current())
+            : ErrorType(std::move(message), std::move(cause), location), m_category(category) {}
+        InputErrorCategory category() const noexcept { return m_category; }
         std::string_view kind() const noexcept override { return "dssp.arch.invalid-input"; }
+
+    private:
+        InputErrorCategory m_category = InputErrorCategory::General;
     };
 
     // Reserve this type for identified internal/resource/execution faults.

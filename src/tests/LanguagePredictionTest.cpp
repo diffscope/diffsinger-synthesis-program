@@ -301,7 +301,7 @@ namespace dssp::tests {
         ASSERT_TRUE(pool);
         EXPECT_EQ((*pool)->residentCount(), 0U);
         (*pool)->shutdown();
-        m_context.archExtra["depth"] = 2;
+        (*m_context.archExtra)["depth"] = 2;
         const auto invalid = phoneme({{"test", "eng", {}, {}}});
         ASSERT_FALSE(invalid);
         EXPECT_NE(invalid.error().get_if<arch::InvalidInputError>(), nullptr);

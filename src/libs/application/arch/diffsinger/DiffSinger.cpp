@@ -1,10 +1,9 @@
 #include "DiffSinger.h"
 
-#include <algorithm>
 #include <exception>
+#include <optional>
 
 #include <stdcorelib/path.h>
-#include <stdcorelib/str.h>
 
 #include <dssparchdiffsinger/EnvironmentTag.h>
 #include <dssparchdiffsinger/Factory.h>
@@ -12,6 +11,7 @@
 #include <dssparchdiffsinger/Metadata.h>
 #include <dssparchdiffsinger/Synthesis.h>
 #include <dsspinference/Display.h>
+#include <dsspmedia/Negotiation.h>
 #include <dsspmedia/Resources.h>
 
 namespace dssp::arch_diffsinger {
@@ -25,13 +25,13 @@ namespace dssp::arch_diffsinger {
             }
         }
 
-        arch::CatalogResult<std::string> mediaUrl(const media::Resources &resources, const SingerRecord &record, const srt::DisplayText &path, const arch::SingerMediaQuery &query, media::Kind kind) {
+        arch::CatalogResult<std::optional<std::string>> mediaUrl(const media::Resources &resources, const SingerRecord &record, const srt::DisplayText &path, const arch::SingerMediaQuery &query, media::Kind kind) {
             const auto selected = inference::localize(path, query.singer.display.acceptLanguage);
             if (!selected) {
                 return fail<arch::CatalogErrors>(arch::OperationError("Cannot localize singer media path", selected.error().clone()));
             }
             if (selected->empty()) {
-                return std::string{};
+                return std::optional<std::string>{std::nullopt};
             }
 
             auto file = stdc::path::from_utf8(*selected);
@@ -43,14 +43,23 @@ namespace dssp::arch_diffsinger {
             if (!resource) {
                 return fail<arch::CatalogErrors>(arch::OperationError("Cannot read the declared singer media resource", resource.error().clone()));
             }
-            if (!query.media.acceptableSchemes.empty() && std::ranges::none_of(query.media.acceptableSchemes, [](const auto &scheme) { return stdc::str::equals_insensitive(scheme, "data"); })) {
-                return fail<arch::CatalogErrors>(arch::InvalidInputError(query.singer.display.locale.text("diffsinger.resource_scheme_unacceptable", "acceptableSchemes does not accept the resource scheme data")));
+            if (!media::acceptsScheme(query.media.acceptableSchemes, "data")) {
+                return fail<arch::CatalogErrors>(arch::InvalidInputError(arch::InputErrorCategory::UnsupportedOutputMedia, query.singer.display.locale.text("diffsinger.resource_scheme_unacceptable", "acceptableSchemes does not accept the resource scheme data")));
             }
-            if (!query.media.acceptableFormats.empty() && std::ranges::none_of(query.media.acceptableFormats, [&](const auto &format) { return stdc::str::equals_insensitive(format, resource->mime); })) {
-                return fail<arch::CatalogErrors>(arch::InvalidInputError(query.singer.display.locale.text("diffsinger.resource_format_unacceptable", "acceptableFormats does not accept the resource format {0}", resource->mime)));
+            const auto offeredFormat = media::formatMediaType(resource->mime, resource->codec);
+            if (!media::acceptsMediaType(query.media.acceptableFormats, offeredFormat)) {
+                return fail<arch::CatalogErrors>(arch::InvalidInputError(arch::InputErrorCategory::UnsupportedOutputMedia, query.singer.display.locale.text("diffsinger.resource_format_unacceptable", "acceptableFormats does not accept the resource format {0}", offeredFormat)));
+            }
+            if (kind == media::Kind::Audio) {
+                if (!media::acceptsSampleRate(query.media.acceptableSampleRates, resource->sampleRate)) {
+                    return fail<arch::CatalogErrors>(arch::InvalidInputError(arch::InputErrorCategory::UnsupportedOutputMedia, query.singer.display.locale.text("diffsinger.resource_sample_rate_unacceptable", "acceptableSampleRates does not accept the resource sample rate")));
+                }
+                if (!media::acceptsChannelCount(query.media.acceptableChannelCounts, resource->channelCount)) {
+                    return fail<arch::CatalogErrors>(arch::InvalidInputError(arch::InputErrorCategory::UnsupportedOutputMedia, query.singer.display.locale.text("diffsinger.resource_channel_count_unacceptable", "acceptableChannelCounts does not accept the resource channel count")));
+                }
             }
 
-            return std::move(resource->dataUrl);
+            return std::optional<std::string>{std::move(resource->dataUrl)};
         }
 
         template <class Input, class Output, class Function>
@@ -72,7 +81,7 @@ namespace dssp::arch_diffsinger {
             std::vector<arch::SingerInfo> result;
             result.reserve(m_catalog->singers().size());
             for (const auto &[id, singer] : m_catalog->singers()) {
-                auto info = singerInfo(singer, options);
+                auto info = singerInfo(singer, options, *m_translations);
                 if (!info) {
                     return std::unexpected{std::move(info.error())};
                 }
@@ -90,7 +99,7 @@ namespace dssp::arch_diffsinger {
                 return fail<arch::CatalogErrors>(arch::ResourceNotFoundError(query.display.locale.text("diffsinger.singer_not_found", "Singer does not exist: {0}", query.id)));
             }
 
-            auto info = singerInfo(*record, query.display);
+            auto info = singerInfo(*record, query.display, *m_translations);
             if (!info) {
                 return std::unexpected{std::move(info.error())};
             }
@@ -99,8 +108,8 @@ namespace dssp::arch_diffsinger {
         });
     }
 
-    arch::CatalogResult<std::string> DiffSinger::avatar(const arch::SingerMediaQuery &query) const {
-        return catalogueCall<std::string>([&]() -> arch::CatalogResult<std::string> {
+    arch::CatalogResult<std::optional<std::string>> DiffSinger::avatar(const arch::SingerMediaQuery &query) const {
+        return catalogueCall<std::optional<std::string>>([&]() -> arch::CatalogResult<std::optional<std::string>> {
             const auto *record = m_catalog->find(query.singer.id);
             if (!record) {
                 return fail<arch::CatalogErrors>(arch::ResourceNotFoundError(query.singer.display.locale.text("diffsinger.singer_not_found", "Singer does not exist: {0}", query.singer.id)));
@@ -110,8 +119,8 @@ namespace dssp::arch_diffsinger {
         });
     }
 
-    arch::CatalogResult<std::string> DiffSinger::background(const arch::SingerMediaQuery &query) const {
-        return catalogueCall<std::string>([&]() -> arch::CatalogResult<std::string> {
+    arch::CatalogResult<std::optional<std::string>> DiffSinger::background(const arch::SingerMediaQuery &query) const {
+        return catalogueCall<std::optional<std::string>>([&]() -> arch::CatalogResult<std::optional<std::string>> {
             const auto *record = m_catalog->find(query.singer.id);
             if (!record) {
                 return fail<arch::CatalogErrors>(arch::ResourceNotFoundError(query.singer.display.locale.text("diffsinger.singer_not_found", "Singer does not exist: {0}", query.singer.id)));
@@ -134,12 +143,12 @@ namespace dssp::arch_diffsinger {
             }
 
             std::vector<arch::SingerDemoAudio> result;
-            if (!url->empty()) {
+            if (*url) {
                 auto name = inference::localize(record->name, query.singer.display.acceptLanguage, record->info.id);
                 if (!name) {
                     return fail<arch::CatalogErrors>(arch::OperationError("Cannot localize demo audio name", name.error().clone()));
                 }
-                result.push_back({std::move(*name), std::move(*url)});
+                result.push_back({std::move(*name), std::move(**url)});
             }
 
             return result;
@@ -187,7 +196,7 @@ namespace dssp::arch_diffsinger {
             std::vector<arch::SingerInfo> result;
             for (const auto &[id, singer] : m_catalog->singers()) {
                 if (singer.info.group == query.id) {
-                    auto info = singerInfo(singer, query.display);
+                    auto info = singerInfo(singer, query.display, *m_translations);
                     if (!info) {
                         return std::unexpected{std::move(info.error())};
                     }

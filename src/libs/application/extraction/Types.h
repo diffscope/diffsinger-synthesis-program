@@ -22,6 +22,7 @@ namespace dssp::extraction {
         std::string id;
         std::string name;
         std::uint32_t sampleRate = 0;
+        std::uint32_t channelCount = 1;
         std::vector<TrackInfo> tracks;
     };
 
@@ -42,6 +43,8 @@ namespace dssp::extraction {
     struct SeparationInput : Input {
         std::vector<std::string> acceptableFormats;
         std::vector<std::string> acceptableSchemes;
+        std::vector<std::uint32_t> acceptableSampleRates;
+        std::vector<std::uint32_t> acceptableChannelCounts;
     };
 
     struct ExtractedNote {

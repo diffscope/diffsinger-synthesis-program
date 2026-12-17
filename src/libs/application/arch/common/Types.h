@@ -19,17 +19,17 @@ namespace dssp::arch {
     // interpretation belong to the architecture implementation.
     struct Singer {
         std::string id;
-        Json::Value extra;
+        std::optional<Json::Value> extra;
     };
 
     struct SingleSingerContext {
-        Json::Value archExtra;
+        std::optional<Json::Value> archExtra;
         Singer singer;
         localization::Context locale;
     };
 
     struct MultiSingerContext {
-        Json::Value archExtra;
+        std::optional<Json::Value> archExtra;
         std::vector<Singer> singers;
         localization::Context locale;
     };
@@ -123,6 +123,17 @@ namespace dssp::arch {
     struct MediaPreferences {
         std::vector<std::string> acceptableFormats;
         std::vector<std::string> acceptableSchemes;
+        std::vector<std::uint32_t> acceptableSampleRates;
+        std::vector<std::uint32_t> acceptableChannelCounts;
+    };
+
+    struct AudioOutputCapabilities {
+        std::optional<std::uint32_t> nativeSampleRate;
+        std::optional<std::uint32_t> nativeChannelCount;
+        std::vector<std::string> supportedFormats;
+        std::vector<std::string> supportedSchemes;
+        std::vector<std::uint32_t> supportedSampleRates;
+        std::vector<std::uint32_t> supportedChannelCounts;
     };
 
     struct ParameterInput {
@@ -171,8 +182,6 @@ namespace dssp::arch {
     };
 
     struct ParameterPresentation {
-        std::string name;
-        double defaultValue = 0;
         bool showBaseline = false;
         double baselineValue = 0;
         FillMode fillMode = FillMode::No;
@@ -181,14 +190,22 @@ namespace dssp::arch {
         AST displayValueInverseMappingExpression;
         std::string displayValuePrefix;
         std::string displayValueSuffix;
-        unsigned displayValueDecimalPlaces = 0;
+        unsigned displayValueDecimalPlaces = 2;
+    };
+
+    struct ParameterDefinition {
+        std::string id;
+        std::string name;
+        double defaultValue = 0;
+        std::optional<ParameterPresentation> presentation;
     };
 
     struct ArchitectureMetadata {
         std::string id;
         std::string name;
-        std::map<std::string, ParameterPresentation> parameters;
+        std::vector<ParameterDefinition> parameters;
         Json::Value defaultArchExtra;
+        std::optional<Json::Value> archExtraSchema;
     };
 
     enum class PronunciationMode {
@@ -234,6 +251,7 @@ namespace dssp::arch {
         std::map<std::string, std::variant<DirectParameter, IndirectParameter>> parameterPipeline;
         std::vector<std::string> audioDependencies;
         bool mixable = false;
+        std::optional<AudioOutputCapabilities> outputAudio;
         Json::Value archSpecificInfo;
     };
 
@@ -245,6 +263,7 @@ namespace dssp::arch {
         std::string defaultLanguage;
         Json::Value archSpecificInfo;
         Json::Value defaultExtra;
+        std::optional<Json::Value> extraSchema;
     };
 
     struct SingerDemoAudio {

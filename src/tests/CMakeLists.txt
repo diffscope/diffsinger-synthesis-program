@@ -37,8 +37,8 @@ add_executable(dssp_tests
 )
 
 target_compile_features(dssp_tests PRIVATE cxx_std_23)
-target_link_libraries(dssp_tests PRIVATE dssp_api_v1 dssp_runtime GTest::gtest_main)
-target_compile_definitions(dssp_tests PRIVATE DSSP_TEST_OPENAPI_FILE="${DSSP_SOURCE_DIR}/docs/open-api/1.0.json" DSSP_TEST_RESOURCE_DIR="${DSSP_RESOURCE_BUILD_DIR}")
+target_link_libraries(dssp_tests PRIVATE dssp_api_v1 dssp_media dssp_runtime GTest::gtest_main)
+target_compile_definitions(dssp_tests PRIVATE DSSP_TEST_DOCS_V1_DIR="${DSSP_SOURCE_DIR}/docs/v1" DSSP_TEST_RESOURCE_DIR="${DSSP_RESOURCE_BUILD_DIR}")
 
 dssp_sync_include(dssp_tests PREFIX dssptests FORCE NO_INSTALL)
 

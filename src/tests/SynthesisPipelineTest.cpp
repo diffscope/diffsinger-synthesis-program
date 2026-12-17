@@ -226,9 +226,9 @@ namespace dssp::tests {
             return result;
         });
         auto input = parameterInput();
-        input.context.archExtra["steps"]["pitch"] = 12;
-        input.context.archExtra["steps"]["variance"] = 24;
-        input.context.archExtra["steps"]["acoustic"] = 36;
+        (*input.context.archExtra)["steps"]["pitch"] = 12;
+        (*input.context.archExtra)["steps"]["variance"] = 24;
+        (*input.context.archExtra)["steps"]["acoustic"] = 36;
         std::vector<double> progress;
         input.progress = resource::TaskProgress([&](resource::TaskUpdate update) {
             if (update.state == resource::TaskUpdate::State::Progress && update.value > 0) progress.push_back(update.value);
@@ -301,10 +301,10 @@ namespace dssp::tests {
         });
         arch::AudioInput input;
         input.context = m_context;
-        input.context.archExtra["steps"]["pitch"] = 12;
-        input.context.archExtra["steps"]["variance"] = 24;
-        input.context.archExtra["steps"]["acoustic"] = 30;
-        input.context.archExtra["depth"] = 0.75;
+        (*input.context.archExtra)["steps"]["pitch"] = 12;
+        (*input.context.archExtra)["steps"]["variance"] = 24;
+        (*input.context.archExtra)["steps"]["acoustic"] = 30;
+        (*input.context.archExtra)["depth"] = 0.75;
         input.piece = piece();
         for (const auto id : {"pitch", "energy", "gender", "velocity", "tone_shift"}) input.parameters.emplace(id, arch::AudioParameter{100, std::nullopt});
         input.parameters.at("pitch").values = std::vector<double>{69.0 / 128};

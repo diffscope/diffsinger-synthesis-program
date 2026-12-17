@@ -12,4 +12,20 @@ en_US {
     tone_shift { "Tone shift" }
     unitCent { " cent" }
     unitDecibel { " dB" }
+    schemaArchExtraTitle { "DiffSinger synthesis options" }
+    schemaArchExtraDescription { "Architecture-specific sampling options for DiffSinger synthesis." }
+    schemaStepsTitle { "Sampling steps" }
+    schemaStepsDescription { "Diffusion sampling step counts for each synthesis stage." }
+    schemaStepsPitchTitle { "Pitch steps" }
+    schemaStepsPitchDescription { "Sampling step count for pitch prediction." }
+    schemaStepsVarianceTitle { "Variance steps" }
+    schemaStepsVarianceDescription { "Sampling step count for variance parameter prediction." }
+    schemaStepsAcousticTitle { "Acoustic steps" }
+    schemaStepsAcousticDescription { "Sampling step count for acoustic spectrogram synthesis." }
+    schemaDepthTitle { "Shallow diffusion depth" }
+    schemaDepthDescription { "Shallow diffusion depth for acoustic synthesis, between 0 and 1." }
+    schemaSingerExtraTitle { "DiffSinger singer options" }
+    schemaSingerExtraDescription { "Singer-specific options for DiffSinger synthesis." }
+    schemaSpeakerTitle { "Speaker" }
+    schemaSpeakerDescription { "Logical speaker selected for the singer." }
 }

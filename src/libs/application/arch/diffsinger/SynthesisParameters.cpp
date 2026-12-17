@@ -126,10 +126,10 @@ namespace dssp::arch_diffsinger {
             return fail<arch::SynthesisErrors>(arch::InvalidInputError("Retake exceeds the parameter's piece sampling grid"));
         }
         if (retake.length && !capability) {
-            return fail<arch::SynthesisErrors>(arch::InvalidInputError("A direct parameter cannot be recomputed"));
+            return fail<arch::SynthesisErrors>(arch::InvalidInputError(arch::InputErrorCategory::UnsupportedCapability, "A direct parameter cannot be recomputed"));
         }
         if (retake.length && capability->retakeMode == arch::ParameterRetakeMode::Full && (retake.position != 0 || retake.length != *count)) {
-            return fail<arch::SynthesisErrors>(arch::InvalidInputError("This parameter supports only a full-piece retake"));
+            return fail<arch::SynthesisErrors>(arch::InvalidInputError(arch::InputErrorCategory::UnsupportedCapability, "This parameter supports only a full-piece retake"));
         }
 
         return Common::InputParameterInfo::RetakeRange{static_cast<double>(retake.position) / rate, static_cast<double>(retake.position + retake.length) / rate};

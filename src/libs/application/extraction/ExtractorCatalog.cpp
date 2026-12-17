@@ -91,7 +91,7 @@ namespace dssp::extraction {
         CatalogResult<ExtractorInfo> present(const ExtractorRecord &record, const localization::Context &locale) {
             auto name = inference::localize(record.name, locale.acceptLanguage(), record.id);
             if (!name) return fail<CatalogErrors>(OperationError(locale.text("extraction.extractor_localization_failed", "Cannot localize extractor {0}", record.id), name.error().clone()));
-            ExtractorInfo result{record.id, std::move(*name), static_cast<std::uint32_t>(record.sampleRate)};
+            ExtractorInfo result{record.id, std::move(*name), static_cast<std::uint32_t>(record.sampleRate), static_cast<std::uint32_t>(record.channelCount), {}};
             for (const auto &track : record.tracks) {
                 auto description = inference::localize(track.description, locale.acceptLanguage(), track.id);
                 if (!description) return fail<CatalogErrors>(OperationError(locale.text("extraction.separation_track_localization_failed", "Cannot localize separation track {0}", track.id), description.error().clone()));

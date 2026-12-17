@@ -30,6 +30,11 @@ namespace dssp::tests {
             const auto resource = (*resources)->read(files.path() / file, kind);
             ASSERT_TRUE(resource);
             EXPECT_EQ(resource->mime, expectedMime);
+            if (kind == media::Kind::Audio) {
+                EXPECT_EQ(resource->codec, "1");
+                EXPECT_EQ(resource->sampleRate, 44100U);
+                EXPECT_EQ(resource->channelCount, 1U);
+            }
             const std::string_view url(resource->dataUrl);
             const auto encoded = url.substr(url.find(',') + 1);
             const codecutil::Base64DecodingView decoded(encoded);

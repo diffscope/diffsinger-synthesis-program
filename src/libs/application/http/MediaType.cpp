@@ -39,13 +39,6 @@ namespace dssp::http {
         }
     }
 
-    std::expected<bool, HttpBoundaryError> matchesMediaTypeName(std::string_view text) {
-        // RFC 6838 section 4.2: each name is 1..127 ASCII characters. FullMatch
-        // rejects parameters, wildcards, whitespace and embedded/trailing data.
-        static const auto pattern = compilePattern(R"([A-Za-z0-9][A-Za-z0-9!#$&^_.+-]{0,126}/[A-Za-z0-9][A-Za-z0-9!#$&^_.+-]{0,126})");
-        return match(text, pattern);
-    }
-
     std::expected<bool, HttpBoundaryError> matchesJsonContentType(std::string_view text) {
         // RFC 9110 sections 5.6.4, 5.6.6 and 8.3.1: token/quoted-string
         // parameters, quoted-pair escaping, OWS and empty parameters. Latin1

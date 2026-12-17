@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <atomic>
 #include <cmath>
+#include <cstdint>
 #include <exception>
 #include <limits>
 #include <map>
@@ -11,11 +12,11 @@
 #include <utility>
 
 #include <dsinfer/Api/Singers/DiffSinger/1/DiffSingerApiL1.h>
-#include <stdcorelib/str.h>
 #include <stdcorelib/support/logging.h>
 
 #include <dssparchdiffsinger/SynthesisInferences.h>
 #include <dssparchdiffsinger/SynthesisParameters.h>
+#include <dsspmedia/Negotiation.h>
 #include <dsspmedia/Wave.h>
 #include <dsspresource/TaskProgress.h>
 
@@ -192,7 +193,7 @@ namespace dssp::arch_diffsinger {
                 for (const auto &[id, parameter] : input.parameters) {
                     const auto capability = context.group->info.parameterPipeline.find(id);
                     if (capability == context.group->info.parameterPipeline.end()) {
-                        return fail<arch::SynthesisErrors>(arch::InvalidInputError(context.locale.text("diffsinger.group_parameter_unsupported", "Group {0} does not support parameter {1}", context.group->info.id, id)));
+                        return fail<arch::SynthesisErrors>(arch::InvalidInputError(arch::InputErrorCategory::UnsupportedCapability, context.locale.text("diffsinger.group_parameter_unsupported", "Group {0} does not support parameter {1}", context.group->info.id, id)));
                     }
 
                     auto curve = parameterCurve(id, parameter.values, parameter.sampleRate, duration, context.locale);
@@ -202,7 +203,9 @@ namespace dssp::arch_diffsinger {
                     if (parameter.retake) {
                         auto range = parameterRetake(*parameter.retake, parameter.sampleRate, duration, std::get_if<arch::IndirectParameter>(&capability->second), context.locale);
                         if (!range) {
-                            return fail<arch::SynthesisErrors>(arch::InvalidInputError(context.locale.text("diffsinger.parameter_retake_invalid", "Invalid retake for parameter {0}", id), range.error().asError().clone()));
+                            const auto *invalid = range.error().get_if<arch::InvalidInputError>();
+                            const auto category = invalid ? invalid->category() : arch::InputErrorCategory::General;
+                            return fail<arch::SynthesisErrors>(arch::InvalidInputError(category, context.locale.text("diffsinger.parameter_retake_invalid", "Invalid retake for parameter {0}", id), range.error().asError().clone()));
                         }
 
                         requested.insert(id);
@@ -447,22 +450,28 @@ namespace dssp::arch_diffsinger {
                 if (!valid) {
                     return std::unexpected{std::move(valid.error())};
                 }
-                if (!input.media.acceptableSchemes.empty() && std::ranges::none_of(input.media.acceptableSchemes, [](const auto &value) { return stdc::str::equals_insensitive(value, "data"); })) {
-                    return fail<arch::SynthesisErrors>(arch::InvalidInputError(context.locale.text("diffsinger.synth_audio_scheme_unacceptable", "acceptableSchemes does not accept the synthesized audio scheme data")));
-                }
-                if (!input.media.acceptableFormats.empty() && std::ranges::none_of(input.media.acceptableFormats, [](const auto &value) { return stdc::str::equals_insensitive(value, "audio/wav"); })) {
-                    return fail<arch::SynthesisErrors>(arch::InvalidInputError(context.locale.text("diffsinger.synth_audio_format_unacceptable", "acceptableFormats does not accept the synthesized audio format audio/wav")));
-                }
-
                 valid = validateMelConfiguration(singer());
                 if (!valid) {
                     return std::unexpected{std::move(valid.error())};
                 }
 
                 const auto *vocoderConfiguration = dynamic_cast<const Vo::VocoderConfiguration *>(singer().stages.at("vocoder").spec->configuration());
+                if (!media::acceptsScheme(input.media.acceptableSchemes, "data")) {
+                    return fail<arch::SynthesisErrors>(arch::InvalidInputError(arch::InputErrorCategory::UnsupportedOutputMedia, context.locale.text("diffsinger.synth_audio_scheme_unacceptable", "acceptableSchemes does not accept the synthesized audio scheme data")));
+                }
+                if (!media::acceptsMediaType(input.media.acceptableFormats, "audio/wav; codecs=3")) {
+                    return fail<arch::SynthesisErrors>(arch::InvalidInputError(arch::InputErrorCategory::UnsupportedOutputMedia, context.locale.text("diffsinger.synth_audio_format_unacceptable", "acceptableFormats does not accept the synthesized audio format audio/wav; codecs=3")));
+                }
+                if (!media::acceptsSampleRate(input.media.acceptableSampleRates, static_cast<std::uint32_t>(vocoderConfiguration->sampleRate))) {
+                    return fail<arch::SynthesisErrors>(arch::InvalidInputError(arch::InputErrorCategory::UnsupportedOutputMedia, context.locale.text("diffsinger.synth_audio_sample_rate_unacceptable", "acceptableSampleRates does not accept the synthesized audio sample rate {0}", std::to_string(vocoderConfiguration->sampleRate))));
+                }
+                if (!media::acceptsChannelCount(input.media.acceptableChannelCounts, 1)) {
+                    return fail<arch::SynthesisErrors>(arch::InvalidInputError(arch::InputErrorCategory::UnsupportedOutputMedia, context.locale.text("diffsinger.synth_audio_channel_count_unacceptable", "acceptableChannelCounts does not accept the synthesized audio channel count 1")));
+                }
+
                 const double sampleCount = std::round(duration * vocoderConfiguration->sampleRate);
                 if (!std::isfinite(sampleCount) || sampleCount > media::maximumWaveSampleCount) {
-                    return fail<arch::SynthesisErrors>(arch::InvalidInputError(context.locale.text("diffsinger.synth_audio_wav_size_exceeded", "Piece duration exceeds the float32 RIFF WAV output limit")));
+                    return fail<arch::SynthesisErrors>(arch::InvalidInputError(arch::InputErrorCategory::LimitExceeded, context.locale.text("diffsinger.synth_audio_wav_size_exceeded", "Piece duration exceeds the float32 RIFF WAV output limit")));
                 }
 
                 for (const auto &id : context.group->info.audioDependencies) {
@@ -473,7 +482,7 @@ namespace dssp::arch_diffsinger {
 
                 for (const auto &[id, parameter] : input.parameters) {
                     if (!context.group->info.parameterPipeline.contains(id)) {
-                        return fail<arch::SynthesisErrors>(arch::InvalidInputError(context.locale.text("diffsinger.group_parameter_unsupported", "Group {0} does not support parameter {1}", context.group->info.id, id)));
+                        return fail<arch::SynthesisErrors>(arch::InvalidInputError(arch::InputErrorCategory::UnsupportedCapability, context.locale.text("diffsinger.group_parameter_unsupported", "Group {0} does not support parameter {1}", context.group->info.id, id)));
                     }
                     const auto values = parameter.values ? std::span<const double>(*parameter.values) : std::span<const double>{};
                     auto curve = parameterCurve(id, values, parameter.sampleRate, duration, context.locale);
@@ -621,7 +630,7 @@ namespace dssp::arch_diffsinger {
             }
 
             if (request->context.group->info.durationMode != arch::DurationMode::Full) {
-                request->finish(fail<arch::SynthesisErrors>(arch::InvalidInputError(request->context.locale.text("diffsinger.duration_prediction_unsupported", "Group {0} does not provide duration prediction", request->context.group->info.id))));
+                request->finish(fail<arch::SynthesisErrors>(arch::InvalidInputError(arch::InputErrorCategory::UnsupportedCapability, request->context.locale.text("diffsinger.duration_prediction_unsupported", "Group {0} does not provide duration prediction", request->context.group->info.id))));
                 co_return;
             }
 

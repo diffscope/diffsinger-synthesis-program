@@ -6,19 +6,58 @@ namespace dssp::api_v1 {
     extraction::Input toExtraction(dto::ExtractionRequest request) { return {std::move(request.extractor), std::move(request.input.audioUrl)}; }
 
     extraction::SeparationInput toExtraction(dto::SeparationExtractionRequest request) {
-        return {{std::move(request.extractor), std::move(request.input.audioUrl)}, request.acceptableFormats ? std::move(*request.acceptableFormats) : std::vector<std::string>{}, request.acceptableSchemes ? std::move(*request.acceptableSchemes) : std::vector<std::string>{}};
+        extraction::SeparationInput result{{std::move(request.extractor), std::move(request.input.audioUrl)}};
+        if (request.outputAudio) {
+            if (request.outputAudio->acceptableFormats) {
+                result.acceptableFormats = std::move(*request.outputAudio->acceptableFormats);
+            }
+            if (request.outputAudio->acceptableSchemes) {
+                result.acceptableSchemes = std::move(*request.outputAudio->acceptableSchemes);
+            }
+            if (request.outputAudio->acceptableSampleRates) {
+                result.acceptableSampleRates = std::move(*request.outputAudio->acceptableSampleRates);
+            }
+            if (request.outputAudio->acceptableChannelCounts) {
+                result.acceptableChannelCounts = std::move(*request.outputAudio->acceptableChannelCounts);
+            }
+        }
+        return result;
     }
 
     dto::ExtractorInfo toDto(extraction::ExtractorInfo info) {
-        return {std::move(info.id), std::move(info.name), info.sampleRate, std::vector<std::string>{"audio/wav"}, std::vector<std::string>{"data"}, std::vector<std::uint32_t>{info.sampleRate}};
+        dto::AudioInputCapabilities inputAudio;
+        inputAudio.preferredSampleRate = info.sampleRate;
+        inputAudio.preferredChannelCount = 1;
+        inputAudio.acceptableFormats = std::vector<std::string>{"audio/wav"};
+        inputAudio.acceptableSchemes = std::vector<std::string>{"data"};
+        inputAudio.acceptableSampleRates = std::vector<std::uint32_t>{info.sampleRate};
+        return {std::move(info.id), std::move(info.name), std::move(inputAudio)};
     }
 
     dto::SeparationExtractorInfo toSeparationDto(extraction::ExtractorInfo info) {
+        dto::AudioInputCapabilities inputAudio;
+        inputAudio.preferredSampleRate = info.sampleRate;
+        inputAudio.preferredChannelCount = info.channelCount;
+        inputAudio.acceptableFormats = std::vector<std::string>{"audio/wav"};
+        inputAudio.acceptableSchemes = std::vector<std::string>{"data"};
+        inputAudio.acceptableSampleRates = std::vector<std::uint32_t>{info.sampleRate};
+        inputAudio.acceptableChannelCounts = std::vector<std::uint32_t>{info.channelCount};
+
         std::vector<dto::SeparationTrackInfo> tracks;
         tracks.reserve(info.tracks.size());
-        for (auto &track : info.tracks) tracks.push_back({std::move(track.name)});
+        for (auto &track : info.tracks) {
+            tracks.push_back({std::move(track.name)});
+        }
 
-        return {toDto(std::move(info)), std::move(tracks)};
+        dto::AudioOutputCapabilities outputAudio;
+        outputAudio.nativeSampleRate = info.sampleRate;
+        outputAudio.nativeChannelCount = info.channelCount;
+        outputAudio.supportedFormats = {"audio/wav; codecs=3"};
+        outputAudio.supportedSchemes = {"data"};
+        outputAudio.supportedSampleRates = {info.sampleRate};
+        outputAudio.supportedChannelCounts = {info.channelCount};
+
+        return {{std::move(info.id), std::move(info.name), std::move(inputAudio)}, std::move(tracks), std::move(outputAudio)};
     }
 
     dto::ExtractorList toDto(extraction::ExtractorList list) {

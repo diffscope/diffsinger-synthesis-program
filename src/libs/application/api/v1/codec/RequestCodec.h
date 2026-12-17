@@ -1,6 +1,10 @@
 #ifndef DSSP_API_V1_CODEC_REQUESTCODEC_H
 #define DSSP_API_V1_CODEC_REQUESTCODEC_H
 
+#include <string>
+#include <string_view>
+#include <utility>
+
 #include <dsspapiv1/Requests.h>
 #include <dssphttp/JsonPayload.h>
 #include <dssplocalization/Context.h>
@@ -25,7 +29,11 @@ namespace dssp::api_v1 {
     template <>
     std::expected<dto::SeparationExtractionRequest, http::DtoErrors> fromJson<dto::SeparationExtractionRequest>(const Json::Value &, const localization::Context &);
 
-    std::expected<dto::MediaQuery, http::DtoErrors> mediaQuery(const drogon::HttpRequest &request, const localization::Context &locale = {});
+    std::expected<std::string, http::DtoErrors> requiredQueryParam(const drogon::HttpRequest &request, std::string_view name, const localization::Context &locale = {});
+    std::expected<std::pair<std::string, std::string>, http::DtoErrors> requiredQueryParams(const drogon::HttpRequest &request, std::string_view first, std::string_view second, const localization::Context &locale = {});
+    std::expected<dto::SingersQuery, http::DtoErrors> singersQuery(const drogon::HttpRequest &request, const localization::Context &locale = {});
+    std::expected<dto::MediaQuery, http::DtoErrors> mediaQuery(const drogon::HttpRequest &request, const localization::Context &locale = {}, bool includeAudioParams = false);
+    std::expected<dto::SingerMediaParams, http::DtoErrors> singerMediaQuery(const drogon::HttpRequest &request, const localization::Context &locale = {}, bool includeAudioParams = false);
 
     template <class T>
     using Decoded = std::expected<T, http::RequestErrors>;

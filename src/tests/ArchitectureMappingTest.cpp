@@ -13,15 +13,17 @@ namespace dssp::tests {
     TEST(ArchitectureMapping, ParameterInputRetainsSourceOrderAndIndependentSamplingGrids) {
         api_v1::dto::ParameterRequest request;
         request.context.arch = "diffsinger";
-        request.context.archExtra["steps"]["pitch"] = 12;
-        request.context.archExtra["steps"]["variance"] = 24;
-        request.context.archExtra["steps"]["acoustic"] = 36;
-        api_v1::dto::Singer lead{"lead", Json::Value{}};
-        lead.extra["speaker"] = "soft";
-        request.context.singers = {std::move(lead), {"backing", Json::Value{}}};
+        Json::Value archExtra(Json::objectValue);
+        archExtra["steps"]["pitch"] = 12;
+        archExtra["steps"]["variance"] = 24;
+        archExtra["steps"]["acoustic"] = 36;
+        request.context.archExtra = std::move(archExtra);
+        Json::Value leadExtra(Json::objectValue);
+        leadExtra["speaker"] = "soft";
+        api_v1::dto::Singer lead{"lead", std::move(leadExtra)};
+        request.context.singers = {std::move(lead), {"backing", std::nullopt}};
         request.input.pieceDuration = 1250.5;
-        request.input.mix = {{0.25, 0.75}, {0.8, 0.2}};
-        request.input.mixSampleRate = 37;
+        request.input.mix = {{{0.25, 0.75}, {0.8, 0.2}}, 37};
         api_v1::dto::ParameterNote first;
         first.position = {4.5, 125.25};
         first.cent = 12000;
@@ -38,11 +40,13 @@ namespace dssp::tests {
         ASSERT_EQ(input.context.singers.size(), 2U);
         EXPECT_EQ(input.context.singers[0].id, "lead");
         EXPECT_EQ(input.context.singers[1].id, "backing");
-        EXPECT_EQ(input.context.singers[0].extra["speaker"].asString(), "soft");
-        EXPECT_TRUE(input.context.singers[1].extra.isNull());
-        EXPECT_EQ(input.context.archExtra["steps"]["pitch"].asInt(), 12);
-        EXPECT_EQ(input.context.archExtra["steps"]["variance"].asInt(), 24);
-        EXPECT_EQ(input.context.archExtra["steps"]["acoustic"].asInt(), 36);
+        ASSERT_TRUE(input.context.singers[0].extra);
+        EXPECT_EQ((*input.context.singers[0].extra)["speaker"].asString(), "soft");
+        EXPECT_FALSE(input.context.singers[1].extra);
+        ASSERT_TRUE(input.context.archExtra);
+        EXPECT_EQ((*input.context.archExtra)["steps"]["pitch"].asInt(), 12);
+        EXPECT_EQ((*input.context.archExtra)["steps"]["variance"].asInt(), 24);
+        EXPECT_EQ((*input.context.archExtra)["steps"]["acoustic"].asInt(), 36);
         EXPECT_DOUBLE_EQ(input.piece.pieceDuration, 1250.5);
         EXPECT_EQ(input.piece.mix, (std::vector<std::vector<double>>{{0.25, 0.75}, {0.8, 0.2}}));
         EXPECT_DOUBLE_EQ(input.piece.mixSampleRate, 37);
@@ -79,7 +83,7 @@ namespace dssp::tests {
         request.input.notes = {{"la", "eng", -3, std::nullopt}, {"", "jpn", std::nullopt, -1}};
         const auto input = api_v1::toArchitecture(std::move(request));
         EXPECT_EQ(input.context.singer.id, "singer");
-        EXPECT_TRUE(input.context.archExtra.isNull());
+        EXPECT_FALSE(input.context.archExtra);
         ASSERT_EQ(input.notes.size(), 2U);
         EXPECT_EQ(input.notes[0].pronunciation, "la");
         EXPECT_EQ(input.notes[0].syllableSliceStart, -3);
@@ -96,11 +100,16 @@ namespace dssp::tests {
         request.input.parameters.emplace("missing", api_v1::dto::AudioParameter{43, std::nullopt});
         request.input.parameters.emplace("empty", api_v1::dto::AudioParameter{71, std::vector<double>{}});
         request.input.parameters.emplace("pitch", api_v1::dto::AudioParameter{83, std::vector<double>{0.2, 0.8}});
-        request.acceptableFormats = std::vector<std::string>{"Audio/FLAC", "audio/wav"};
-        request.acceptableSchemes = std::vector<std::string>{"HTTPS", "data"};
+        request.outputAudio = api_v1::dto::AudioOutputPreferences{
+            std::vector<std::string>{"Audio/FLAC", "audio/wav; codecs=3"},
+            std::vector<std::string>{"HTTPS", "data"},
+            std::vector<std::uint32_t>{48000, 44100},
+            std::vector<std::uint32_t>{1}};
         const auto input = api_v1::toArchitecture(std::move(request));
-        EXPECT_EQ(input.media.acceptableFormats, (std::vector<std::string>{"Audio/FLAC", "audio/wav"}));
+        EXPECT_EQ(input.media.acceptableFormats, (std::vector<std::string>{"Audio/FLAC", "audio/wav; codecs=3"}));
         EXPECT_EQ(input.media.acceptableSchemes, (std::vector<std::string>{"HTTPS", "data"}));
+        EXPECT_EQ(input.media.acceptableSampleRates, (std::vector<std::uint32_t>{48000, 44100}));
+        EXPECT_EQ(input.media.acceptableChannelCounts, (std::vector<std::uint32_t>{1}));
         const auto missing = input.parameters.find("missing");
         ASSERT_NE(missing, input.parameters.end());
         EXPECT_DOUBLE_EQ(missing->second.sampleRate, 43);
@@ -116,20 +125,36 @@ namespace dssp::tests {
         const auto unrestricted = api_v1::toArchitecture(api_v1::dto::AudioRequest{});
         EXPECT_TRUE(unrestricted.media.acceptableFormats.empty());
         EXPECT_TRUE(unrestricted.media.acceptableSchemes.empty());
+        EXPECT_TRUE(unrestricted.media.acceptableSampleRates.empty());
+        EXPECT_TRUE(unrestricted.media.acceptableChannelCounts.empty());
     }
 
-    TEST(ArchitectureMapping, CatalogOutputRetainsRecursiveExpressionsAndPipelineKinds) {
-        arch::ParameterPresentation parameter;
-        parameter.fillMode = arch::FillMode::Baseline;
-        parameter.displayValueMappingExpression.value = arch::AST::Operation{"*", {arch::AST{12800.0}, arch::AST{arch::AST::Operation{"x", {}}}}};
-        const auto metadata = api_v1::toJson(api_v1::toDto(arch::ArchitectureMetadata{"diffsinger", "DiffSinger", {{"pitch", std::move(parameter)}}, {}}));
+    TEST(ArchitectureMapping, CatalogOutputRetainsOrderedParametersSchemasAndPipelineKinds) {
+        arch::ParameterPresentation presentation;
+        presentation.fillMode = arch::FillMode::Baseline;
+        presentation.displayValueMappingExpression.value = arch::AST::Operation{"*", {arch::AST{12800.0}, arch::AST{arch::AST::Operation{"x", {}}}}};
+        Json::Value archSchema(Json::objectValue);
+        archSchema["$schema"] = "https://json-schema.org/draft/2020-12/schema";
+        archSchema["type"] = "object";
+        const auto metadata = api_v1::toJson(api_v1::toDto(arch::ArchitectureMetadata{
+            "diffsinger",
+            "DiffSinger",
+            {arch::ParameterDefinition{"pitch", "Pitch", 0.0, std::move(presentation)}},
+            {},
+            archSchema}));
         EXPECT_EQ(metadata["id"].asString(), "diffsinger");
-        const auto &presentation = metadata["parameters"]["pitch"];
-        EXPECT_EQ(presentation["fillMode"].asString(), "baseline");
-        const auto &expression = presentation["displayValueMappingExpression"];
+        ASSERT_TRUE(metadata["parameters"].isArray());
+        ASSERT_EQ(metadata["parameters"].size(), 1U);
+        const auto &param = metadata["parameters"][0];
+        EXPECT_EQ(param["id"].asString(), "pitch");
+        EXPECT_EQ(param["name"].asString(), "Pitch");
+        EXPECT_DOUBLE_EQ(param["defaultValue"].asDouble(), 0.0);
+        EXPECT_EQ(param["presentation"]["fillMode"].asString(), "baseline");
+        const auto &expression = param["presentation"]["displayValueMappingExpression"];
         EXPECT_EQ(expression["operator"].asString(), "*");
         EXPECT_DOUBLE_EQ(expression["operands"][0].asDouble(), 12800.0);
         EXPECT_EQ(expression["operands"][1]["operator"].asString(), "x");
+        EXPECT_EQ(metadata["archExtraSchema"]["$schema"].asString(), "https://json-schema.org/draft/2020-12/schema");
 
         arch::GroupMetadata group;
         group.id = "group";
@@ -144,6 +169,7 @@ namespace dssp::tests {
         group.parameterPipeline.emplace("breathiness", arch::IndirectParameter{{"pitch"}, arch::ParameterRetakeMode::Full});
         group.audioDependencies = {"pitch", "energy"};
         group.mixable = false;
+        group.outputAudio = arch::AudioOutputCapabilities{44100, 1, {"audio/wav; codecs=3"}, {"data"}, {44100}, {1}};
         const auto body = api_v1::toJson(api_v1::toDto(std::move(group)));
         EXPECT_FALSE(body.isMember("pronunciationMode"));
         EXPECT_FALSE(body.isMember("phonemeMode"));
@@ -164,6 +190,9 @@ namespace dssp::tests {
         EXPECT_FALSE(body["parameterPipeline"]["pitch"].isMember("retakeMode"));
         EXPECT_EQ(body["audioDependencies"][1].asString(), "energy");
         EXPECT_FALSE(body["mixable"].asBool());
+        EXPECT_EQ(body["outputAudio"]["nativeSampleRate"].asUInt(), 44100U);
+        EXPECT_EQ(body["outputAudio"]["nativeChannelCount"].asUInt(), 1U);
+        EXPECT_EQ(body["outputAudio"]["supportedFormats"][0].asString(), "audio/wav; codecs=3");
     }
 
     TEST(ArchitectureMapping, CatalogExtensionsRetainEveryJsonTypeIncludingNull) {
@@ -187,7 +216,7 @@ namespace dssp::tests {
         }
     }
 
-    TEST(ArchitectureMapping, SingerOutputRetainsArbitraryExtensionsAndDefaultLanguageWithoutSharedCapabilities) {
+    TEST(ArchitectureMapping, SingerOutputRetainsArbitraryExtensionsExtraSchemaAndDefaultLanguageWithoutSharedCapabilities) {
         arch::SingerInfo singer;
         singer.id = "singer";
         singer.arch = "diffsinger";
@@ -196,6 +225,9 @@ namespace dssp::tests {
         singer.archSpecificInfo = Json::Value(Json::arrayValue);
         singer.archSpecificInfo.append("speaker-A");
         singer.defaultExtra = 7;
+        Json::Value extraSchema(Json::objectValue);
+        extraSchema["type"] = "integer";
+        singer.extraSchema = extraSchema;
         const auto body = api_v1::toJson(api_v1::toDto(std::move(singer)));
         EXPECT_EQ(body["arch"].asString(), "diffsinger");
         EXPECT_EQ(body["group"].asString(), "group");
@@ -204,6 +236,7 @@ namespace dssp::tests {
         EXPECT_TRUE(body["archSpecificInfo"].isArray());
         EXPECT_EQ(body["archSpecificInfo"][0].asString(), "speaker-A");
         EXPECT_EQ(body["defaultExtra"].asInt(), 7);
+        EXPECT_EQ(body["extraSchema"]["type"].asString(), "integer");
     }
 
     TEST(ArchitectureMapping, StageOutputRetainsRelativeStartsAndParameterValues) {

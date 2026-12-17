@@ -52,12 +52,12 @@ namespace dssp::extraction {
             input.audioUrl.clear();
             if (request->stop.stop_requested()) { request->finish(fail<ExtractionErrors>(CancelledError(request->locale.text("extraction.tempo_decoding_cancelled", "Tempo audio decoding was canceled")))); co_return; }
             if (!audio) {
-                if (audio.error().get_if<media::InvalidMediaError>()) request->finish(fail<ExtractionErrors>(InvalidInputError(request->locale.text("extraction.tempo_audio_invalid", "Invalid tempo audio: {0}", audio.error().asError().message()), audio.error().asError().clone())));
+                if (audio.error().get_if<media::InvalidMediaError>()) request->finish(fail<ExtractionErrors>(InvalidInputError(InputErrorCategory::UnsupportedInputMedia, request->locale.text("extraction.tempo_audio_invalid", "Invalid tempo audio: {0}", audio.error().asError().message()), audio.error().asError().clone())));
                 else request->finish(fail<ExtractionErrors>(OperationError(request->locale.text("extraction.tempo_audio_decode_failed", "Cannot decode tempo audio"), audio.error().asError().clone())));
                 co_return;
             }
             if (audio->sampleRate != request->record.sampleRate) {
-                request->finish(fail<ExtractionErrors>(InvalidInputError(request->locale.text("extraction.tempo_sample_rate_mismatch", "Tempo extractor requires {0} Hz audio", std::to_string(request->record.sampleRate)))));
+                request->finish(fail<ExtractionErrors>(InvalidInputError(InputErrorCategory::UnsupportedInputMedia, request->locale.text("extraction.tempo_sample_rate_mismatch", "Tempo extractor requires {0} Hz audio", std::to_string(request->record.sampleRate)))));
                 co_return;
             }
 

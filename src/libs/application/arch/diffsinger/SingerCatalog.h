@@ -15,6 +15,7 @@
 #include <dssparchdiffsinger/SingerMetadata.h>
 #include <dsspinference/Environment.h>
 #include <dsspinference/LanguageRoute.h>
+#include <dssplocalization/Catalog.h>
 
 namespace dssp::arch_diffsinger {
 
@@ -70,7 +71,7 @@ namespace dssp::arch_diffsinger {
     };
 
     bool supportsSpeaker(const std::map<std::string, StageRecord> &stages, const std::string &speaker);
-    arch::CatalogResult<arch::SingerInfo> singerInfo(const SingerRecord &, const arch::CatalogOptions &);
+    arch::CatalogResult<arch::SingerInfo> singerInfo(const SingerRecord &, const arch::CatalogOptions &, const localization::Catalog &);
     arch::CatalogResult<arch::GroupMetadata> groupInfo(const GroupRecord &, const arch::CatalogOptions &);
 }
 

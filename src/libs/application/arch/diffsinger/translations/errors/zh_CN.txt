@@ -26,7 +26,9 @@ zh_CN {
     parameter_retake_invalid { "参数“{0}”的重算范围无效" }
     piece_duration_nonnegative { "片段时长必须为有限的非负数值" }
     pitch_retake_nonempty_piece_required { "重算音高需要时长大于零的片段" }
+    resource_channel_count_unacceptable { "acceptableChannelCounts 不允许该资源的声道数" }
     resource_format_unacceptable { "acceptableFormats 不允许资源使用 {0} 格式" }
+    resource_sample_rate_unacceptable { "acceptableSampleRates 不允许该资源的采样率" }
     resource_scheme_unacceptable { "acceptableSchemes 不允许资源使用 data 方案" }
     singer_not_found { "歌手不存在：{0}" }
     singer_operation_unavailable { "歌手“{0}”不提供 {1}" }
@@ -37,7 +39,9 @@ zh_CN {
     speaker_mix_row_invalid { "音色混合行 {0}必须包含 N−1 个 0 到 1 之间的有限权重，权重之和不得超过 1" }
     stage_phoneme_language_unsupported { "{0} 阶段不接受音素标记“{2}”所用的语言“{1}”" }
     stage_phoneme_token_unsupported { "{0} 阶段不接受词 {1} 的音素 {2} 所用的标记“{3}”" }
-    synth_audio_format_unacceptable { "acceptableFormats 不允许合成音频使用 audio/wav 格式" }
+    synth_audio_channel_count_unacceptable { "acceptableChannelCounts 不允许合成音频使用 1 声道" }
+    synth_audio_format_unacceptable { "acceptableFormats 不允许合成音频使用 audio/wav; codecs=3 格式" }
+    synth_audio_sample_rate_unacceptable { "acceptableSampleRates 不允许合成音频使用采样率 {0}" }
     synth_audio_scheme_unacceptable { "acceptableSchemes 不允许合成音频使用 data 方案" }
     synth_audio_wav_size_exceeded { "片段时长超出 float32 RIFF WAV 的输出上限" }
 }

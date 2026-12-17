@@ -5,21 +5,100 @@
 namespace dssp::api_v1 {
 
     Json::Value toJson(const dto::ApiVersion &value) {
-        Json::Value result;
+        Json::Value result(Json::objectValue);
         result["major"] = value.major;
         result["minor"] = value.minor;
         return result;
     }
 
-    Json::Value toJson(const dto::ApplicationInfo &value) {
-        Json::Value result;
-        result["apiVersion"] = toJson(value.apiVersion);
+    Json::Value toJson(const dto::ServerMediaCapabilities &value) {
+        Json::Value result(Json::objectValue);
+        if (!value.inputSchemes.empty()) {
+            result["inputSchemes"] = toJson(value.inputSchemes);
+        }
+        if (!value.outputSchemes.empty()) {
+            result["outputSchemes"] = toJson(value.outputSchemes);
+        }
+        if (value.maxPayloadBytes) {
+            result["maxPayloadBytes"] = Json::UInt64(*value.maxPayloadBytes);
+        }
+        return result;
+    }
+
+    Json::Value toJson(const dto::ServerCapabilities &value) {
+        Json::Value result(Json::objectValue);
+        result["synthesis"] = value.synthesis;
+        result["extraction"] = value.extraction;
+        result["streaming"] = value.streaming;
+        if (value.media) {
+            result["media"] = toJson(*value.media);
+        }
+        return result;
+    }
+
+    Json::Value toJson(const dto::ServerImplementationInfo &value) {
+        Json::Value result(Json::objectValue);
+        result["name"] = value.name;
+        if (value.version) {
+            result["version"] = *value.version;
+        }
         return result;
     }
 
     Json::Value toJson(const dto::ApplicationInfoResponse &value) {
-        Json::Value result;
-        result["dssp"] = toJson(value.dssp);
+        Json::Value result(Json::objectValue);
+        result["apiVersion"] = toJson(value.apiVersion);
+        result["capabilities"] = toJson(value.capabilities);
+        if (value.server) {
+            result["server"] = toJson(*value.server);
+        }
+        return result;
+    }
+
+    Json::Value toJson(const dto::AudioInputCapabilities &value) {
+        Json::Value result(Json::objectValue);
+        result["preferredSampleRate"] = value.preferredSampleRate;
+        if (value.preferredChannelCount) {
+            result["preferredChannelCount"] = *value.preferredChannelCount;
+        }
+        if (value.acceptableFormats) {
+            result["acceptableFormats"] = toJson(*value.acceptableFormats);
+        }
+        if (value.acceptableSchemes) {
+            result["acceptableSchemes"] = toJson(*value.acceptableSchemes);
+        }
+        if (value.acceptableSampleRates) {
+            result["acceptableSampleRates"] = toJson(*value.acceptableSampleRates);
+        }
+        if (value.acceptableChannelCounts) {
+            result["acceptableChannelCounts"] = toJson(*value.acceptableChannelCounts);
+        }
+        if (value.maxDuration) {
+            result["maxDuration"] = *value.maxDuration;
+        }
+        return result;
+    }
+
+    Json::Value toJson(const dto::AudioOutputCapabilities &value) {
+        Json::Value result(Json::objectValue);
+        if (value.nativeSampleRate) {
+            result["nativeSampleRate"] = *value.nativeSampleRate;
+        }
+        if (value.nativeChannelCount) {
+            result["nativeChannelCount"] = *value.nativeChannelCount;
+        }
+        if (!value.supportedFormats.empty()) {
+            result["supportedFormats"] = toJson(value.supportedFormats);
+        }
+        if (!value.supportedSchemes.empty()) {
+            result["supportedSchemes"] = toJson(value.supportedSchemes);
+        }
+        if (!value.supportedSampleRates.empty()) {
+            result["supportedSampleRates"] = toJson(value.supportedSampleRates);
+        }
+        if (!value.supportedChannelCounts.empty()) {
+            result["supportedChannelCounts"] = toJson(value.supportedChannelCounts);
+        }
         return result;
     }
 
@@ -36,9 +115,7 @@ namespace dssp::api_v1 {
     }
 
     Json::Value toJson(const dto::ParameterPresentation &value) {
-        Json::Value result;
-        result["name"] = value.name;
-        result["defaultValue"] = value.defaultValue;
+        Json::Value result(Json::objectValue);
         result["showBaseline"] = value.showBaseline;
         result["baselineValue"] = value.baselineValue;
         switch (value.fillMode) {
@@ -56,12 +133,26 @@ namespace dssp::api_v1 {
         return result;
     }
 
+    Json::Value toJson(const dto::ParameterDefinition &value) {
+        Json::Value result(Json::objectValue);
+        result["id"] = value.id;
+        result["name"] = value.name;
+        result["defaultValue"] = value.defaultValue;
+        if (value.presentation) {
+            result["presentation"] = toJson(*value.presentation);
+        }
+        return result;
+    }
+
     Json::Value toJson(const dto::ArchitectureMetadata &value) {
-        Json::Value result;
+        Json::Value result(Json::objectValue);
         result["id"] = value.id;
         result["name"] = value.name;
         result["parameters"] = toJson(value.parameters);
         result["defaultArchExtra"] = value.defaultArchExtra;
+        if (value.archExtraSchema) {
+            result["archExtraSchema"] = *value.archExtraSchema;
+        }
         return result;
     }
 
@@ -90,6 +181,9 @@ namespace dssp::api_v1 {
         }
         result["audioDependencies"] = toJson(value.audioDependencies);
         result["mixable"] = value.mixable;
+        if (value.outputAudio) {
+            result["outputAudio"] = toJson(*value.outputAudio);
+        }
         result["archSpecificInfo"] = value.archSpecificInfo;
         return result;
     }
@@ -108,7 +202,7 @@ namespace dssp::api_v1 {
     }
 
     Json::Value toJson(const dto::SingerInfo &value) {
-        Json::Value result;
+        Json::Value result(Json::objectValue);
         result["id"] = value.id;
         result["name"] = value.name;
         result["arch"] = value.arch;
@@ -116,47 +210,41 @@ namespace dssp::api_v1 {
         result["defaultLanguage"] = value.defaultLanguage;
         result["archSpecificInfo"] = value.archSpecificInfo;
         result["defaultExtra"] = value.defaultExtra;
+        if (value.extraSchema) {
+            result["extraSchema"] = *value.extraSchema;
+        }
         return result;
     }
 
     Json::Value toJson(const dto::SingerAvatarResponse &value) {
-        Json::Value result;
-        result["avatarUrl"] = value.avatarUrl;
+        Json::Value result(Json::objectValue);
+        result["avatarUrl"] = toJson(value.avatarUrl);
         return result;
     }
 
     Json::Value toJson(const dto::SingerBackgroundResponse &value) {
-        Json::Value result;
-        result["backgroundUrl"] = value.backgroundUrl;
+        Json::Value result(Json::objectValue);
+        result["backgroundUrl"] = toJson(value.backgroundUrl);
         return result;
     }
 
     Json::Value toJson(const dto::SingerDemoAudio &value) {
-        Json::Value result;
+        Json::Value result(Json::objectValue);
         result["name"] = value.name;
         result["audioUrl"] = value.audioUrl;
         return result;
     }
 
     Json::Value toJson(const dto::ExtractorInfo &value) {
-        Json::Value result;
+        Json::Value result(Json::objectValue);
         result["id"] = value.id;
         result["name"] = value.name;
-        result["preferredAudioSampleRate"] = value.preferredAudioSampleRate;
-        if (value.acceptableFormats) {
-            result["acceptableFormats"] = toJson(*value.acceptableFormats);
-        }
-        if (value.acceptableSchemes) {
-            result["acceptableSchemes"] = toJson(*value.acceptableSchemes);
-        }
-        if (value.acceptableAudioSampleRates) {
-            result["acceptableAudioSampleRates"] = toJson(*value.acceptableAudioSampleRates);
-        }
+        result["inputAudio"] = toJson(value.inputAudio);
         return result;
     }
 
     Json::Value toJson(const dto::SeparationTrackInfo &value) {
-        Json::Value result;
+        Json::Value result(Json::objectValue);
         result["name"] = value.name;
         return result;
     }
@@ -164,11 +252,14 @@ namespace dssp::api_v1 {
     Json::Value toJson(const dto::SeparationExtractorInfo &value) {
         auto result = toJson(static_cast<const dto::ExtractorInfo &>(value));
         result["tracks"] = toJson(value.tracks);
+        if (value.outputAudio) {
+            result["outputAudio"] = toJson(*value.outputAudio);
+        }
         return result;
     }
 
     Json::Value toJson(const dto::ExtractorList &value) {
-        Json::Value result;
+        Json::Value result(Json::objectValue);
         result["note"] = toJson(value.note);
         result["tempo"] = toJson(value.tempo);
         result["pitch"] = toJson(value.pitch);
@@ -176,8 +267,8 @@ namespace dssp::api_v1 {
         return result;
     }
 
-    Json::Value toJson(const dto::EnvTagResponse &value) {
-        Json::Value result;
+    Json::Value toJson(const dto::EnvTagOutput &value) {
+        Json::Value result(Json::objectValue);
         result["envTag"] = value.envTag;
         return result;
     }

@@ -80,14 +80,14 @@ namespace dssp::extraction {
             }
             if (!decoded) {
                 if (decoded.error().template get_if<media::InvalidMediaError>()) {
-                    request->finish(fail<ExtractionErrors>(InvalidInputError(request->locale.text("extraction.extractor_audio_invalid", "Invalid audio for extractor {0}: {1}", request->record.id, decoded.error().asError().message()), decoded.error().asError().clone())));
+                    request->finish(fail<ExtractionErrors>(InvalidInputError(InputErrorCategory::UnsupportedInputMedia, request->locale.text("extraction.extractor_audio_invalid", "Invalid audio for extractor {0}: {1}", request->record.id, decoded.error().asError().message()), decoded.error().asError().clone())));
                 } else {
                     request->finish(fail<ExtractionErrors>(OperationError(request->locale.text("extraction.extractor_audio_decode_failed", "Cannot decode audio for extractor {0}", request->record.id), decoded.error().asError().clone())));
                 }
                 return false;
             }
             if (decoded->sampleRate != request->record.sampleRate) {
-                request->finish(fail<ExtractionErrors>(InvalidInputError(request->locale.text("extraction.extractor_sample_rate_mismatch", "Extractor {0} requires {1} Hz audio; received {2} Hz", request->record.id, std::to_string(request->record.sampleRate), std::to_string(decoded->sampleRate)))));
+                request->finish(fail<ExtractionErrors>(InvalidInputError(InputErrorCategory::UnsupportedInputMedia, request->locale.text("extraction.extractor_sample_rate_mismatch", "Extractor {0} requires {1} Hz audio; received {2} Hz", request->record.id, std::to_string(request->record.sampleRate), std::to_string(decoded->sampleRate)))));
                 return false;
             }
 
@@ -101,7 +101,7 @@ namespace dssp::extraction {
                 return false;
             }
             if (std::ranges::any_of(*mono, [](float sample) { return !std::isfinite(sample); })) {
-                request->finish(fail<ExtractionErrors>(InvalidInputError(request->locale.text("extraction.extractor_channel_average_nonfinite", "Audio channel averaging produced a nonfinite sample for extractor {0}", request->record.id))));
+                request->finish(fail<ExtractionErrors>(InvalidInputError(InputErrorCategory::UnsupportedInputMedia, request->locale.text("extraction.extractor_channel_average_nonfinite", "Audio channel averaging produced a nonfinite sample for extractor {0}", request->record.id))));
                 return false;
             }
 
@@ -226,7 +226,7 @@ namespace dssp::extraction {
     void Service::tempo(Input input, std::stop_token stop, Completion<TempoOutput> complete) const {
         const auto *record = m_impl->catalog->find(Kind::Tempo, input.extractor);
         if (!record) {
-            complete(fail<ExtractionErrors>(InvalidInputError(input.locale.text("extraction.tempo_extractor_not_found", "Tempo extractor does not exist: {0}", input.extractor))));
+            complete(fail<ExtractionErrors>(InvalidInputError(InputErrorCategory::ResourceNotFound, input.locale.text("extraction.tempo_extractor_not_found", "Tempo extractor does not exist: {0}", input.extractor))));
             return;
         }
 
@@ -240,7 +240,7 @@ namespace dssp::extraction {
     void Service::note(Input input, std::stop_token stop, Completion<NoteOutput> complete) const {
         const auto *record = m_impl->catalog->find(Kind::Note, input.extractor);
         if (!record) {
-            complete(fail<ExtractionErrors>(InvalidInputError(input.locale.text("extraction.note_extractor_not_found", "Note extractor does not exist: {0}", input.extractor))));
+            complete(fail<ExtractionErrors>(InvalidInputError(InputErrorCategory::ResourceNotFound, input.locale.text("extraction.note_extractor_not_found", "Note extractor does not exist: {0}", input.extractor))));
             return;
         }
 
@@ -262,7 +262,7 @@ namespace dssp::extraction {
     void Service::pitch(Input input, std::stop_token stop, Completion<PitchOutput> complete) const {
         const auto *record = m_impl->catalog->find(Kind::Pitch, input.extractor);
         if (!record) {
-            complete(fail<ExtractionErrors>(InvalidInputError(input.locale.text("extraction.pitch_extractor_not_found", "Pitch extractor does not exist: {0}", input.extractor))));
+            complete(fail<ExtractionErrors>(InvalidInputError(InputErrorCategory::ResourceNotFound, input.locale.text("extraction.pitch_extractor_not_found", "Pitch extractor does not exist: {0}", input.extractor))));
             return;
         }
 
@@ -282,7 +282,7 @@ namespace dssp::extraction {
     void Service::separation(SeparationInput input, std::stop_token stop, Completion<SeparationOutput> complete) const {
         const auto *record = m_impl->catalog->find(Kind::Separation, input.extractor);
         if (!record) {
-            complete(fail<ExtractionErrors>(InvalidInputError(input.locale.text("extraction.separation_extractor_not_found", "Separation extractor does not exist: {0}", input.extractor))));
+            complete(fail<ExtractionErrors>(InvalidInputError(InputErrorCategory::ResourceNotFound, input.locale.text("extraction.separation_extractor_not_found", "Separation extractor does not exist: {0}", input.extractor))));
             return;
         }
 

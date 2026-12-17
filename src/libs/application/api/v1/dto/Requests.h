@@ -15,18 +15,18 @@ namespace dssp::api_v1::dto {
     // interpretation and defaulting belong to the future service layer.
     struct Singer {
         std::string id;
-        Json::Value extra;
+        std::optional<Json::Value> extra;
     };
 
     struct SingleSingerContext {
         std::string arch;
-        Json::Value archExtra;
+        std::optional<Json::Value> archExtra;
         Singer singer;
     };
 
     struct MultiSingerContext {
         std::string arch;
-        Json::Value archExtra;
+        std::optional<Json::Value> archExtra;
         std::vector<Singer> singers;
     };
 
@@ -97,12 +97,16 @@ namespace dssp::api_v1::dto {
     using DurationNote = Note<DurationInputPhoneme>;
     using ParameterNote = Note<ParameterInputPhoneme>;
     using Mix = std::vector<std::vector<double>>;
+    struct MixInput {
+        Mix weights;
+        double sampleRate = 1;
+    };
+
     template <class NoteType>
     struct PieceInput {
         double pieceDuration = 0;
         std::vector<NoteType> notes;
-        Mix mix;
-        double mixSampleRate = 1;
+        MixInput mix;
     };
 
     using DurationInput = PieceInput<DurationNote>;
@@ -140,11 +144,17 @@ namespace dssp::api_v1::dto {
         ParameterInput input;
     };
 
+    struct AudioOutputPreferences {
+        std::optional<std::vector<std::string>> acceptableFormats;
+        std::optional<std::vector<std::string>> acceptableSchemes;
+        std::optional<std::vector<std::uint32_t>> acceptableSampleRates;
+        std::optional<std::vector<std::uint32_t>> acceptableChannelCounts;
+    };
+
     struct AudioRequest {
         MultiSingerContext context;
         AudioInput input;
-        std::optional<std::vector<std::string>> acceptableFormats;
-        std::optional<std::vector<std::string>> acceptableSchemes;
+        std::optional<AudioOutputPreferences> outputAudio;
     };
 
     struct ExtractionInput {
@@ -157,13 +167,25 @@ namespace dssp::api_v1::dto {
     };
 
     struct SeparationExtractionRequest : ExtractionRequest {
-        std::optional<std::vector<std::string>> acceptableFormats;
-        std::optional<std::vector<std::string>> acceptableSchemes;
+        std::optional<AudioOutputPreferences> outputAudio;
     };
 
     struct MediaQuery {
         std::vector<std::string> acceptableFormats;
         std::vector<std::string> acceptableSchemes;
+        std::vector<std::uint32_t> acceptableSampleRates;
+        std::vector<std::uint32_t> acceptableChannelCounts;
+    };
+
+    struct SingersQuery {
+        std::optional<std::string> arch;
+        std::optional<std::string> group;
+    };
+
+    struct SingerMediaParams {
+        std::string arch;
+        std::string id;
+        MediaQuery media;
     };
 
 }

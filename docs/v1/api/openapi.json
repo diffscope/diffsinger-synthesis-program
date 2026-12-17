@@ -1,0 +1,3616 @@
+{
+  "openapi": "3.2.0",
+  "info": {
+    "title": "DiffScope Synthesis Platform API",
+    "version": "1.0",
+    "description": "HTTP API contract for the DiffScope Synthesis Platform (DSSP) API, major version 1. See [protocol.md](protocol.md) for protocol semantics, versioning, resource negotiation, streaming rules, and workflows."
+  },
+  "externalDocs": {
+    "description": "DSSP API v1.0 Protocol Specification",
+    "url": "protocol.md"
+  },
+  "servers": [
+    {
+      "url": "{baseUrl}/v1",
+      "description": "DSSP API v1 server base URL.",
+      "variables": {
+        "baseUrl": {
+          "default": "http://localhost:8080",
+          "description": "Scheme, host, and optional port of a DSSP API server."
+        }
+      }
+    }
+  ],
+  "tags": [
+    {
+      "name": "Application",
+      "description": "Service version and capability metadata endpoints."
+    },
+    {
+      "name": "Synthesis",
+      "description": "Singing voice synthesis discovery and staged generation endpoints."
+    },
+    {
+      "name": "Extraction",
+      "description": "Audio analysis and source separation endpoints."
+    }
+  ],
+  "paths": {
+    "/info": {
+      "get": {
+        "tags": [
+          "Application"
+        ],
+        "operationId": "getApplicationInfo",
+        "summary": "Get service information",
+        "description": "Returns the supported API version, server capabilities, and optional server implementation metadata.",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/ApplicationInfo"
+          }
+        }
+      }
+    },
+    "/architectures": {
+      "get": {
+        "tags": [
+          "Synthesis"
+        ],
+        "operationId": "listArchitectures",
+        "summary": "List architectures",
+        "description": "Returns metadata for every registered synthesis architecture.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/ArchitectureList"
+          }
+        }
+      }
+    },
+    "/architecture": {
+      "get": {
+        "tags": [
+          "Synthesis"
+        ],
+        "operationId": "getArchitecture",
+        "summary": "Get architecture metadata",
+        "description": "Returns metadata for one registered synthesis architecture.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ResourceID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Architecture"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/groups": {
+      "get": {
+        "tags": [
+          "Synthesis"
+        ],
+        "operationId": "listGroups",
+        "summary": "List groups for an architecture",
+        "description": "Returns synthesis groups registered under one architecture.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ArchQueryRequired"
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/GroupList"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/group": {
+      "get": {
+        "tags": [
+          "Synthesis"
+        ],
+        "operationId": "getGroup",
+        "summary": "Get group metadata",
+        "description": "Returns metadata for one synthesis group.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ArchQueryRequired"
+          },
+          {
+            "$ref": "#/components/parameters/ResourceID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Group"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/singers": {
+      "get": {
+        "tags": [
+          "Synthesis"
+        ],
+        "operationId": "listSingers",
+        "summary": "List singers",
+        "description": "Returns registered singers, optionally filtered by architecture or by architecture and group. Supplying group without arch is invalid.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ArchQueryOptional"
+          },
+          {
+            "$ref": "#/components/parameters/GroupQueryOptional"
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/SingerList"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/singer": {
+      "get": {
+        "tags": [
+          "Synthesis"
+        ],
+        "operationId": "getSinger",
+        "summary": "Get singer metadata",
+        "description": "Returns metadata for one singer.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ArchQueryRequired"
+          },
+          {
+            "$ref": "#/components/parameters/ResourceID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Singer"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/singer/avatar": {
+      "get": {
+        "tags": [
+          "Synthesis"
+        ],
+        "operationId": "getSingerAvatar",
+        "summary": "Get singer avatar URL",
+        "description": "Returns the negotiated avatar image URL for one singer, or null if the singer has no avatar.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ArchQueryRequired"
+          },
+          {
+            "$ref": "#/components/parameters/ResourceID"
+          },
+          {
+            "$ref": "#/components/parameters/AcceptableFormats"
+          },
+          {
+            "$ref": "#/components/parameters/AcceptableSchemes"
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/SingerAvatar"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/UnprocessableEntity"
+          }
+        }
+      }
+    },
+    "/singer/background": {
+      "get": {
+        "tags": [
+          "Synthesis"
+        ],
+        "operationId": "getSingerBackground",
+        "summary": "Get singer background URL",
+        "description": "Returns the negotiated background image URL for one singer, or null if the singer has no background image.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ArchQueryRequired"
+          },
+          {
+            "$ref": "#/components/parameters/ResourceID"
+          },
+          {
+            "$ref": "#/components/parameters/AcceptableFormats"
+          },
+          {
+            "$ref": "#/components/parameters/AcceptableSchemes"
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/SingerBackground"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/UnprocessableEntity"
+          }
+        }
+      }
+    },
+    "/singer/demo-audio": {
+      "get": {
+        "tags": [
+          "Synthesis"
+        ],
+        "operationId": "listSingerDemoAudio",
+        "summary": "List singer demo audio",
+        "description": "Returns negotiated demo audio entries for one singer.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ArchQueryRequired"
+          },
+          {
+            "$ref": "#/components/parameters/ResourceID"
+          },
+          {
+            "$ref": "#/components/parameters/AcceptableFormats"
+          },
+          {
+            "$ref": "#/components/parameters/AcceptableSchemes"
+          },
+          {
+            "$ref": "#/components/parameters/AcceptableSampleRates"
+          },
+          {
+            "$ref": "#/components/parameters/AcceptableChannelCounts"
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/SingerDemoAudioList"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/UnprocessableEntity"
+          }
+        }
+      }
+    },
+    "/synth/env-tag": {
+      "post": {
+        "tags": [
+          "Synthesis"
+        ],
+        "operationId": "postSynthEnvTag",
+        "summary": "Compute environment tag",
+        "description": "Returns an opaque fingerprint identifying the effective synthesis environment for a context.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          }
+        ],
+        "requestBody": {
+          "$ref": "#/components/requestBodies/EnvTagRequest"
+        },
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/EnvTagResult"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "422": {
+            "$ref": "#/components/responses/UnprocessableEntity"
+          }
+        }
+      }
+    },
+    "/synth/pronunciation": {
+      "post": {
+        "tags": [
+          "Synthesis"
+        ],
+        "operationId": "postSynthPronunciation",
+        "summary": "Generate pronunciations",
+        "description": "Generates pronunciation candidates for lyric input when the selected singing language supports pronunciationMode=full.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/TaskAccept"
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          }
+        ],
+        "requestBody": {
+          "$ref": "#/components/requestBodies/PronunciationRequest"
+        },
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/PronunciationComplete"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "422": {
+            "$ref": "#/components/responses/UnprocessableEntity"
+          }
+        }
+      }
+    },
+    "/synth/phoneme": {
+      "post": {
+        "tags": [
+          "Synthesis"
+        ],
+        "operationId": "postSynthPhoneme",
+        "summary": "Generate phonemes",
+        "description": "Generates phoneme tokens and optional syllable onset flags from pronunciations when the selected singing language supports phonemeMode=full or token_only.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/TaskAccept"
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          }
+        ],
+        "requestBody": {
+          "$ref": "#/components/requestBodies/PhonemeRequest"
+        },
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/PhonemeComplete"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "422": {
+            "$ref": "#/components/responses/UnprocessableEntity"
+          }
+        }
+      }
+    },
+    "/synth/duration": {
+      "post": {
+        "tags": [
+          "Synthesis"
+        ],
+        "operationId": "postSynthDuration",
+        "summary": "Generate phoneme timing",
+        "description": "Generates phoneme start offsets for score notes when the selected group supports durationMode=full.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/TaskAccept"
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          }
+        ],
+        "requestBody": {
+          "$ref": "#/components/requestBodies/DurationRequest"
+        },
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/DurationResult"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "422": {
+            "$ref": "#/components/responses/UnprocessableEntity"
+          }
+        }
+      }
+    },
+    "/synth/parameter": {
+      "post": {
+        "tags": [
+          "Synthesis"
+        ],
+        "operationId": "postSynthParameter",
+        "summary": "Generate parameter curves",
+        "description": "Generates indirect parameter curves requested through retake. Parameters supplied without retake act as conditioning inputs.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/TaskAccept"
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          }
+        ],
+        "requestBody": {
+          "$ref": "#/components/requestBodies/ParameterRequest"
+        },
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/ParameterResult"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "422": {
+            "$ref": "#/components/responses/UnprocessableEntity"
+          }
+        }
+      }
+    },
+    "/synth/audio": {
+      "post": {
+        "tags": [
+          "Synthesis"
+        ],
+        "operationId": "postSynthAudio",
+        "summary": "Generate audio",
+        "description": "Generates encoded audio from timed notes and prepared parameter curves matching the group's audioDependencies.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/TaskAccept"
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          }
+        ],
+        "requestBody": {
+          "$ref": "#/components/requestBodies/AudioRequest"
+        },
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/AudioResult"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "422": {
+            "$ref": "#/components/responses/UnprocessableEntity"
+          }
+        }
+      }
+    },
+    "/extractors": {
+      "get": {
+        "tags": [
+          "Extraction"
+        ],
+        "operationId": "listExtractors",
+        "summary": "List extractors",
+        "description": "Returns available note, tempo, pitch, and separation extractors grouped by capability.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/ExtractorList"
+          }
+        }
+      }
+    },
+    "/extractor/note": {
+      "get": {
+        "tags": [
+          "Extraction"
+        ],
+        "operationId": "getNoteExtractor",
+        "summary": "Get note extractor metadata",
+        "description": "Returns metadata for one note extractor.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ResourceID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Extractor"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/extractor/tempo": {
+      "get": {
+        "tags": [
+          "Extraction"
+        ],
+        "operationId": "getTempoExtractor",
+        "summary": "Get tempo extractor metadata",
+        "description": "Returns metadata for one tempo extractor.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ResourceID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Extractor"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/extractor/pitch": {
+      "get": {
+        "tags": [
+          "Extraction"
+        ],
+        "operationId": "getPitchExtractor",
+        "summary": "Get pitch extractor metadata",
+        "description": "Returns metadata for one pitch extractor.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ResourceID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Extractor"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/extractor/separation": {
+      "get": {
+        "tags": [
+          "Extraction"
+        ],
+        "operationId": "getSeparationExtractor",
+        "summary": "Get separation extractor metadata",
+        "description": "Returns metadata for one source separation extractor, including output track definitions and audio output capabilities.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/ResourceID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/SeparationExtractor"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/extract/note": {
+      "post": {
+        "tags": [
+          "Extraction"
+        ],
+        "operationId": "postExtractNote",
+        "summary": "Extract notes from audio",
+        "description": "Extracts note timing and pitch from audio.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/TaskAccept"
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          }
+        ],
+        "requestBody": {
+          "$ref": "#/components/requestBodies/NoteExtractionRequest"
+        },
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/NoteExtractionResult"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "422": {
+            "$ref": "#/components/responses/UnprocessableEntity"
+          }
+        }
+      }
+    },
+    "/extract/tempo": {
+      "post": {
+        "tags": [
+          "Extraction"
+        ],
+        "operationId": "postExtractTempo",
+        "summary": "Extract tempo from audio",
+        "description": "Extracts chronologically ordered beats and downbeat indicators from audio.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/TaskAccept"
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          }
+        ],
+        "requestBody": {
+          "$ref": "#/components/requestBodies/TempoExtractionRequest"
+        },
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/TempoExtractionResult"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "422": {
+            "$ref": "#/components/responses/UnprocessableEntity"
+          }
+        }
+      }
+    },
+    "/extract/pitch": {
+      "post": {
+        "tags": [
+          "Extraction"
+        ],
+        "operationId": "postExtractPitch",
+        "summary": "Extract pitch from audio",
+        "description": "Extracts a segmented voiced pitch curve from audio.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/TaskAccept"
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          }
+        ],
+        "requestBody": {
+          "$ref": "#/components/requestBodies/PitchExtractionRequest"
+        },
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/PitchExtractionResult"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "422": {
+            "$ref": "#/components/responses/UnprocessableEntity"
+          }
+        }
+      }
+    },
+    "/extract/separation": {
+      "post": {
+        "tags": [
+          "Extraction"
+        ],
+        "operationId": "postExtractSeparation",
+        "summary": "Separate audio into tracks",
+        "description": "Separates input audio into constituent tracks according to the extractor's track list and negotiated output audio preferences.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/TaskAccept"
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguage"
+          }
+        ],
+        "requestBody": {
+          "$ref": "#/components/requestBodies/SeparationExtractionRequest"
+        },
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/SeparationExtractionResult"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "422": {
+            "$ref": "#/components/responses/UnprocessableEntity"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "parameters": {
+      "AcceptLanguage": {
+        "name": "Accept-Language",
+        "in": "header",
+        "required": false,
+        "schema": {
+          "type": "string"
+        },
+        "description": "Preferred display locale for localized metadata names and error messages. Does not select the singing language."
+      },
+      "TaskAccept": {
+        "name": "Accept",
+        "in": "header",
+        "required": false,
+        "schema": {
+          "type": "string"
+        },
+        "description": "Response representation preference: application/json for a single response, or application/x-ndjson for an event stream."
+      },
+      "ResourceID": {
+        "name": "id",
+        "in": "query",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "minLength": 1
+        },
+        "description": "Opaque UTF-8 identifier of the requested resource."
+      },
+      "ArchQueryRequired": {
+        "name": "arch",
+        "in": "query",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "minLength": 1
+        },
+        "description": "Opaque UTF-8 architecture identifier."
+      },
+      "ArchQueryOptional": {
+        "name": "arch",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "string",
+          "minLength": 1
+        },
+        "description": "Optional architecture identifier filter."
+      },
+      "GroupQueryOptional": {
+        "name": "group",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "string",
+          "minLength": 1
+        },
+        "description": "Optional group identifier filter. Requires the arch query parameter."
+      },
+      "AcceptableFormats": {
+        "name": "acceptableFormats",
+        "in": "query",
+        "required": false,
+        "style": "form",
+        "explode": true,
+        "schema": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/MediaTypePattern"
+          }
+        },
+        "description": "Acceptable MIME types or media ranges in priority order. Omission or an empty list is equivalent to [\"*/*\"]."
+      },
+      "AcceptableSchemes": {
+        "name": "acceptableSchemes",
+        "in": "query",
+        "required": false,
+        "style": "form",
+        "explode": true,
+        "schema": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/SchemePattern"
+          }
+        },
+        "description": "Acceptable URL schemes or \"*\" in priority order. Omission or an empty list is equivalent to [\"*\"]."
+      },
+      "AcceptableSampleRates": {
+        "name": "acceptableSampleRates",
+        "in": "query",
+        "required": false,
+        "style": "form",
+        "explode": true,
+        "schema": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "exclusiveMinimum": 0
+          }
+        },
+        "description": "Acceptable audio sample rates in Hz, in priority order. Omission or an empty list accepts any sample rate."
+      },
+      "AcceptableChannelCounts": {
+        "name": "acceptableChannelCounts",
+        "in": "query",
+        "required": false,
+        "style": "form",
+        "explode": true,
+        "schema": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "exclusiveMinimum": 0
+          }
+        },
+        "description": "Acceptable audio channel counts in priority order. Omission or an empty list accepts any channel count."
+      }
+    },
+    "requestBodies": {
+      "EnvTagRequest": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/EnvTagRequest"
+            }
+          }
+        }
+      },
+      "PronunciationRequest": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/PronunciationRequest"
+            }
+          }
+        }
+      },
+      "PhonemeRequest": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/PhonemeRequest"
+            }
+          }
+        }
+      },
+      "DurationRequest": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/DurationRequest"
+            }
+          }
+        }
+      },
+      "ParameterRequest": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ParameterRequest"
+            }
+          }
+        }
+      },
+      "AudioRequest": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/AudioRequest"
+            }
+          }
+        }
+      },
+      "NoteExtractionRequest": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/NoteExtractionRequest"
+            }
+          }
+        }
+      },
+      "TempoExtractionRequest": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/TempoExtractionRequest"
+            }
+          }
+        }
+      },
+      "PitchExtractionRequest": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/PitchExtractionRequest"
+            }
+          }
+        }
+      },
+      "SeparationExtractionRequest": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/SeparationExtractionRequest"
+            }
+          }
+        }
+      }
+    },
+    "responses": {
+      "BadRequest": {
+        "description": "Malformed JSON or request schema violation.",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/ProblemDetails"
+            }
+          }
+        }
+      },
+      "NotFound": {
+        "description": "Requested resource does not exist or endpoint is not implemented.",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/ProblemDetails"
+            }
+          }
+        }
+      },
+      "UnprocessableEntity": {
+        "description": "Semantically invalid input, unsupported domain reference, unsupported input media, or unsatisfied output media preferences.",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/ProblemDetails"
+            }
+          }
+        }
+      },
+      "ApplicationInfo": {
+        "description": "Service version and capabilities.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ApplicationInfoResponse"
+            }
+          }
+        }
+      },
+      "ArchitectureList": {
+        "description": "Registered synthesis architectures.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ArchitectureMetadataListResponse"
+            }
+          }
+        }
+      },
+      "Architecture": {
+        "description": "Architecture metadata.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ArchitectureMetadata"
+            }
+          }
+        }
+      },
+      "GroupList": {
+        "description": "Groups registered under one architecture.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/GroupMetadataListResponse"
+            }
+          }
+        }
+      },
+      "Group": {
+        "description": "Group metadata.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/GroupMetadata"
+            }
+          }
+        }
+      },
+      "SingerList": {
+        "description": "Registered singers matching the filter.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/SingerInfoListResponse"
+            }
+          }
+        }
+      },
+      "Singer": {
+        "description": "Singer metadata.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/SingerInfo"
+            }
+          }
+        }
+      },
+      "SingerAvatar": {
+        "description": "Singer avatar URL.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/SingerAvatarResponse"
+            }
+          }
+        }
+      },
+      "SingerBackground": {
+        "description": "Singer background image URL.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/SingerBackgroundResponse"
+            }
+          }
+        }
+      },
+      "SingerDemoAudioList": {
+        "description": "Singer demo audio entries.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/SingerDemoAudioListResponse"
+            }
+          }
+        }
+      },
+      "EnvTagResult": {
+        "description": "Environment tag for the supplied synthesis context.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/EnvTagResponse"
+            }
+          }
+        }
+      },
+      "PronunciationComplete": {
+        "description": "Pronunciation generation result.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/PronunciationResponse"
+            }
+          },
+          "application/x-ndjson": {
+            "itemSchema": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/QueueEvent"
+                },
+                {
+                  "$ref": "#/components/schemas/ProgressEvent"
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "event",
+                    "data"
+                  ],
+                  "properties": {
+                    "event": {
+                      "const": "result"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PronunciationResponse"
+                    }
+                  }
+                },
+                {
+                  "$ref": "#/components/schemas/ErrorEvent"
+                }
+              ]
+            }
+          }
+        }
+      },
+      "PhonemeComplete": {
+        "description": "Phoneme generation result.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/PhonemeResponse"
+            }
+          },
+          "application/x-ndjson": {
+            "itemSchema": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/QueueEvent"
+                },
+                {
+                  "$ref": "#/components/schemas/ProgressEvent"
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "event",
+                    "data"
+                  ],
+                  "properties": {
+                    "event": {
+                      "const": "result"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PhonemeResponse"
+                    }
+                  }
+                },
+                {
+                  "$ref": "#/components/schemas/ErrorEvent"
+                }
+              ]
+            }
+          }
+        }
+      },
+      "DurationResult": {
+        "description": "Duration generation result.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/DurationResponse"
+            }
+          },
+          "application/x-ndjson": {
+            "itemSchema": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/QueueEvent"
+                },
+                {
+                  "$ref": "#/components/schemas/ProgressEvent"
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "event",
+                    "data"
+                  ],
+                  "properties": {
+                    "event": {
+                      "const": "result"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/DurationResponse"
+                    }
+                  }
+                },
+                {
+                  "$ref": "#/components/schemas/ErrorEvent"
+                }
+              ]
+            }
+          }
+        }
+      },
+      "ParameterResult": {
+        "description": "Parameter generation result.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ParameterResponse"
+            }
+          },
+          "application/x-ndjson": {
+            "itemSchema": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/QueueEvent"
+                },
+                {
+                  "$ref": "#/components/schemas/ProgressEvent"
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "event",
+                    "data"
+                  ],
+                  "properties": {
+                    "event": {
+                      "const": "result"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ParameterResponse"
+                    }
+                  }
+                },
+                {
+                  "$ref": "#/components/schemas/ErrorEvent"
+                }
+              ]
+            }
+          }
+        }
+      },
+      "AudioResult": {
+        "description": "Audio generation result.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/AudioResponse"
+            }
+          },
+          "application/x-ndjson": {
+            "itemSchema": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/QueueEvent"
+                },
+                {
+                  "$ref": "#/components/schemas/ProgressEvent"
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "event",
+                    "data"
+                  ],
+                  "properties": {
+                    "event": {
+                      "const": "result"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AudioResponse"
+                    }
+                  }
+                },
+                {
+                  "$ref": "#/components/schemas/ErrorEvent"
+                }
+              ]
+            }
+          }
+        }
+      },
+      "ExtractorList": {
+        "description": "Available extractors grouped by capability.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ExtractorList"
+            }
+          }
+        }
+      },
+      "Extractor": {
+        "description": "Extractor metadata.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ExtractorInfo"
+            }
+          }
+        }
+      },
+      "SeparationExtractor": {
+        "description": "Separation extractor metadata.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/SeparationExtractorInfo"
+            }
+          }
+        }
+      },
+      "NoteExtractionResult": {
+        "description": "Extracted notes.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/NoteExtractionResponse"
+            }
+          },
+          "application/x-ndjson": {
+            "itemSchema": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/QueueEvent"
+                },
+                {
+                  "$ref": "#/components/schemas/ProgressEvent"
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "event",
+                    "data"
+                  ],
+                  "properties": {
+                    "event": {
+                      "const": "result"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/NoteExtractionResponse"
+                    }
+                  }
+                },
+                {
+                  "$ref": "#/components/schemas/ErrorEvent"
+                }
+              ]
+            }
+          }
+        }
+      },
+      "TempoExtractionResult": {
+        "description": "Extracted beats and downbeat indicators.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/TempoExtractionResponse"
+            }
+          },
+          "application/x-ndjson": {
+            "itemSchema": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/QueueEvent"
+                },
+                {
+                  "$ref": "#/components/schemas/ProgressEvent"
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "event",
+                    "data"
+                  ],
+                  "properties": {
+                    "event": {
+                      "const": "result"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/TempoExtractionResponse"
+                    }
+                  }
+                },
+                {
+                  "$ref": "#/components/schemas/ErrorEvent"
+                }
+              ]
+            }
+          }
+        }
+      },
+      "PitchExtractionResult": {
+        "description": "Extracted segmented pitch curve.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/PitchExtractionResponse"
+            }
+          },
+          "application/x-ndjson": {
+            "itemSchema": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/QueueEvent"
+                },
+                {
+                  "$ref": "#/components/schemas/ProgressEvent"
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "event",
+                    "data"
+                  ],
+                  "properties": {
+                    "event": {
+                      "const": "result"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PitchExtractionResponse"
+                    }
+                  }
+                },
+                {
+                  "$ref": "#/components/schemas/ErrorEvent"
+                }
+              ]
+            }
+          }
+        }
+      },
+      "SeparationExtractionResult": {
+        "description": "Separated audio tracks.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/SeparationExtractionResponse"
+            }
+          },
+          "application/x-ndjson": {
+            "itemSchema": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/QueueEvent"
+                },
+                {
+                  "$ref": "#/components/schemas/ProgressEvent"
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "event",
+                    "data"
+                  ],
+                  "properties": {
+                    "event": {
+                      "const": "result"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SeparationExtractionResponse"
+                    }
+                  }
+                },
+                {
+                  "$ref": "#/components/schemas/ErrorEvent"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "ProblemDetails": {
+        "type": "object",
+        "description": "RFC 9457 Problem Details object returned for application/problem+json responses and NDJSON error events.",
+        "required": [
+          "title",
+          "status",
+          "detail"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "format": "uri",
+            "default": "about:blank",
+            "description": "Problem type URI per RFC 9457. Defaults to about:blank when no additional semantics beyond status apply. Standard DSSP API types use the urn:dssp:error:* namespace."
+          },
+          "title": {
+            "type": "string",
+            "description": "Short localized summary of the problem type."
+          },
+          "status": {
+            "type": "integer",
+            "minimum": 400,
+            "maximum": 599,
+            "description": "HTTP status code for this occurrence."
+          },
+          "detail": {
+            "type": "string",
+            "description": "Localized explanation specific to this occurrence."
+          },
+          "errors": {
+            "type": "array",
+            "description": "Optional field-level validation issues present on 400 Bad Request responses.",
+            "items": {
+              "$ref": "#/components/schemas/FieldIssue"
+            }
+          }
+        }
+      },
+      "FieldIssue": {
+        "type": "object",
+        "required": [
+          "pointer",
+          "detail"
+        ],
+        "properties": {
+          "pointer": {
+            "type": "string",
+            "description": "RFC 6901 JSON Pointer identifying the offending field or parameter."
+          },
+          "errorType": {
+            "type": "string",
+            "description": "Optional machine-readable validation rule identifier, such as required, type, format, enum, minimum, maximum, exclusiveMinimum, finite, or minItems."
+          },
+          "detail": {
+            "type": "string",
+            "description": "Localized validation message."
+          }
+        }
+      },
+      "MediaTypePattern": {
+        "type": "string",
+        "description": "Case-insensitive MIME type or media range per RFC 9110, optionally with parameters (for example audio/wav, audio/wav; codecs=1, audio/*, or */*)."
+      },
+      "SchemePattern": {
+        "type": "string",
+        "description": "Case-insensitive URI scheme name (for example data, http, https, file) or \"*\" matching any scheme."
+      },
+      "AudioInputCapabilities": {
+        "type": "object",
+        "description": "Audio input constraints and preferences accepted by an extractor.",
+        "required": [
+          "preferredSampleRate"
+        ],
+        "properties": {
+          "preferredSampleRate": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "description": "Native or preferred input audio sample rate in Hz."
+          },
+          "preferredChannelCount": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "description": "Native or preferred input audio channel count."
+          },
+          "acceptableFormats": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MediaTypePattern"
+            },
+            "description": "Accepted input MIME types or media ranges in priority order. Omission or an empty list is equivalent to [\"*/*\"]."
+          },
+          "acceptableSchemes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SchemePattern"
+            },
+            "description": "Accepted input URL schemes or \"*\" in priority order. Omission or an empty list is equivalent to [\"*\"]."
+          },
+          "acceptableSampleRates": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "exclusiveMinimum": 0
+            },
+            "description": "Accepted input sample rates in Hz, in priority order. Omission or an empty list accepts any sample rate."
+          },
+          "acceptableChannelCounts": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "exclusiveMinimum": 0
+            },
+            "description": "Accepted input channel counts in priority order. Omission or an empty list accepts any channel count."
+          },
+          "maxDuration": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "description": "Optional maximum supported input audio duration in seconds."
+          }
+        }
+      },
+      "AudioOutputCapabilities": {
+        "type": "object",
+        "description": "Audio output representations that a server can produce for a synthesis group or extractor.",
+        "properties": {
+          "nativeSampleRate": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "description": "Native output sample rate in Hz."
+          },
+          "nativeChannelCount": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "description": "Native output channel count."
+          },
+          "supportedFormats": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MediaTypePattern"
+            },
+            "description": "Supported output MIME types or media ranges. Omission or an empty list indicates that supported formats are not enumerated in advance."
+          },
+          "supportedSchemes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SchemePattern"
+            },
+            "description": "Supported output URL schemes. Omission or an empty list indicates that supported schemes are not enumerated in advance."
+          },
+          "supportedSampleRates": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "exclusiveMinimum": 0
+            },
+            "description": "Supported output sample rates in Hz. Omission or an empty list indicates that any reasonable sample rate may be requested."
+          },
+          "supportedChannelCounts": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "exclusiveMinimum": 0
+            },
+            "description": "Supported output channel counts. Omission or an empty list indicates that supported channel counts are not restricted in advance."
+          }
+        }
+      },
+      "AudioOutputPreferences": {
+        "type": "object",
+        "description": "Client preferences and constraints for server-generated audio output.",
+        "properties": {
+          "acceptableFormats": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MediaTypePattern"
+            },
+            "description": "Acceptable output MIME types or media ranges in priority order. Omission or an empty list is equivalent to [\"*/*\"]."
+          },
+          "acceptableSchemes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SchemePattern"
+            },
+            "description": "Acceptable output URL schemes or \"*\" in priority order. Omission or an empty list is equivalent to [\"*\"]."
+          },
+          "acceptableSampleRates": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "exclusiveMinimum": 0
+            },
+            "description": "Acceptable output sample rates in Hz, in priority order. Omission or an empty list accepts any sample rate."
+          },
+          "acceptableChannelCounts": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "exclusiveMinimum": 0
+            },
+            "description": "Acceptable output channel counts in priority order. Omission or an empty list accepts any channel count."
+          }
+        }
+      },
+      "QueueEvent": {
+        "type": "object",
+        "description": "Indicates that the task is queued awaiting execution.",
+        "additionalProperties": false,
+        "required": [
+          "event"
+        ],
+        "properties": {
+          "event": {
+            "const": "queue"
+          }
+        }
+      },
+      "ProgressEvent": {
+        "type": "object",
+        "description": "Indicates active task processing. Absent data is equivalent to {\"value\": 0}.",
+        "additionalProperties": false,
+        "required": [
+          "event"
+        ],
+        "properties": {
+          "event": {
+            "const": "progress"
+          },
+          "data": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "value"
+            ],
+            "properties": {
+              "value": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1,
+                "description": "Monotonic normalized progress for display only."
+              }
+            },
+            "default": {
+              "value": 0
+            }
+          }
+        }
+      },
+      "ErrorEvent": {
+        "type": "object",
+        "description": "Terminal failure event for an in-progress NDJSON stream.",
+        "additionalProperties": false,
+        "required": [
+          "event",
+          "data"
+        ],
+        "properties": {
+          "event": {
+            "const": "error"
+          },
+          "data": {
+            "$ref": "#/components/schemas/ProblemDetails"
+          }
+        }
+      },
+      "ApplicationInfoResponse": {
+        "type": "object",
+        "required": [
+          "apiVersion",
+          "capabilities"
+        ],
+        "properties": {
+          "apiVersion": {
+            "$ref": "#/components/schemas/ApiVersion"
+          },
+          "capabilities": {
+            "$ref": "#/components/schemas/ServerCapabilities"
+          },
+          "server": {
+            "$ref": "#/components/schemas/ServerImplementationInfo"
+          }
+        }
+      },
+      "ApiVersion": {
+        "type": "object",
+        "description": "DSSP API version served at this endpoint prefix.",
+        "required": [
+          "major",
+          "minor"
+        ],
+        "properties": {
+          "major": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Major API version matching the path prefix."
+          },
+          "minor": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Additive minor API revision supported by the server."
+          }
+        }
+      },
+      "ServerCapabilities": {
+        "type": "object",
+        "description": "Protocol modules and transport features supported by the server.",
+        "required": [
+          "synthesis",
+          "extraction",
+          "streaming"
+        ],
+        "properties": {
+          "synthesis": {
+            "type": "boolean",
+            "description": "Whether synthesis endpoints are supported."
+          },
+          "extraction": {
+            "type": "boolean",
+            "description": "Whether audio extraction discovery and processing endpoints are supported."
+          },
+          "streaming": {
+            "type": "boolean",
+            "description": "Whether task endpoints support application/x-ndjson streaming responses."
+          },
+          "media": {
+            "type": "object",
+            "description": "Optional server-wide resource transfer capabilities and limits.",
+            "properties": {
+              "inputSchemes": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/SchemePattern"
+                }
+              },
+              "outputSchemes": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/SchemePattern"
+                }
+              },
+              "maxPayloadBytes": {
+                "type": "integer",
+                "exclusiveMinimum": 0
+              }
+            }
+          }
+        }
+      },
+      "ServerImplementationInfo": {
+        "type": "object",
+        "description": "Informational identity of the server implementation.",
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          }
+        }
+      },
+      "ArchitectureMetadataListResponse": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ArchitectureMetadata"
+            }
+          }
+        }
+      },
+      "ArchitectureMetadata": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "parameters",
+          "defaultArchExtra"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Opaque architecture identifier."
+          },
+          "name": {
+            "type": "string",
+            "description": "Localized architecture display name."
+          },
+          "parameters": {
+            "type": "array",
+            "description": "Ordered parameter definitions with unique id values. Array order defines the canonical display order for this architecture and its groups.",
+            "items": {
+              "$ref": "#/components/schemas/ParameterDefinition"
+            }
+          },
+          "defaultArchExtra": {
+            "description": "Default JSON payload for context.archExtra. May be any JSON value, including null."
+          },
+          "archExtraSchema": {
+            "type": "object",
+            "description": "Optional self-contained JSON Schema (Draft 2020-12) describing context.archExtra for client validation or UI generation."
+          }
+        }
+      },
+      "ParameterDefinition": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "defaultValue"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Unique parameter identifier within the architecture."
+          },
+          "name": {
+            "type": "string",
+            "description": "Localized parameter display name."
+          },
+          "defaultValue": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1,
+            "description": "Normalized default parameter value in [0, 1]."
+          },
+          "presentation": {
+            "$ref": "#/components/schemas/ParameterPresentation"
+          }
+        }
+      },
+      "ParameterPresentation": {
+        "type": "object",
+        "description": "Optional editor display hints for a normalized parameter. Absent fields use their declared defaults.",
+        "properties": {
+          "showBaseline": {
+            "type": "boolean",
+            "default": false
+          },
+          "baselineValue": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1,
+            "description": "Normalized baseline value in [0, 1]. Defaults to the parameter's defaultValue."
+          },
+          "fillMode": {
+            "type": "string",
+            "enum": [
+              "no",
+              "top",
+              "bottom",
+              "baseline"
+            ],
+            "default": "no"
+          },
+          "fallbackOnDefaultValue": {
+            "type": "boolean",
+            "default": false,
+            "description": "Whether clients should substitute defaultValue when drawing segments that have no samples."
+          },
+          "displayValueMappingExpression": {
+            "$ref": "#/components/schemas/AST",
+            "description": "Maps normalized x in [0, 1] to a display value. Defaults to identity x."
+          },
+          "displayValueInverseMappingExpression": {
+            "$ref": "#/components/schemas/AST",
+            "description": "Maps a display value x back to normalized [0, 1]. Defaults to identity x."
+          },
+          "displayValuePrefix": {
+            "type": "string",
+            "default": ""
+          },
+          "displayValueSuffix": {
+            "type": "string",
+            "default": ""
+          },
+          "displayValueDecimalPlaces": {
+            "type": "integer",
+            "minimum": 0,
+            "default": 2
+          }
+        }
+      },
+      "GroupMetadataListResponse": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GroupMetadata"
+            }
+          }
+        }
+      },
+      "GroupMetadata": {
+        "type": "object",
+        "description": "Shared synthesis pipeline capabilities common to all singers belonging to this group.",
+        "required": [
+          "id",
+          "arch",
+          "languages",
+          "durationMode",
+          "parameterPipeline",
+          "audioDependencies",
+          "mixable",
+          "archSpecificInfo"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Opaque group identifier within the architecture."
+          },
+          "arch": {
+            "type": "string",
+            "description": "Architecture identifier."
+          },
+          "languages": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/GroupLanguageInfo"
+            },
+            "description": "Supported singing language handles mapped to localized metadata and conversion capabilities."
+          },
+          "durationMode": {
+            "$ref": "#/components/schemas/DurationMode"
+          },
+          "parameterPipeline": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/GroupParameterCapability"
+            },
+            "description": "Supported parameters keyed by parameter id declared in ArchitectureMetadata.parameters. Display order follows the subsequence order of ArchitectureMetadata.parameters. Dependencies must form a DAG."
+          },
+          "audioDependencies": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Parameter IDs required by POST /synth/audio. Every ID must exist in parameterPipeline."
+          },
+          "mixable": {
+            "type": "boolean",
+            "description": "Whether multiple singer sources within this group can be mixed in one request."
+          },
+          "outputAudio": {
+            "$ref": "#/components/schemas/AudioOutputCapabilities"
+          },
+          "archSpecificInfo": {
+            "description": "Architecture-specific metadata for this group. May be any JSON value, including null."
+          }
+        }
+      },
+      "GroupLanguageInfo": {
+        "type": "object",
+        "required": [
+          "name",
+          "defaultLyric",
+          "pronunciationMode",
+          "phonemeMode"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Localized display name of the singing language."
+          },
+          "defaultLyric": {
+            "type": "string",
+            "description": "Default placeholder lyric, or empty string if none is provided."
+          },
+          "pronunciationMode": {
+            "$ref": "#/components/schemas/PronunciationMode"
+          },
+          "phonemeMode": {
+            "$ref": "#/components/schemas/PhonemeMode"
+          }
+        }
+      },
+      "PronunciationMode": {
+        "type": "string",
+        "enum": [
+          "full",
+          "skip"
+        ]
+      },
+      "PhonemeMode": {
+        "type": "string",
+        "enum": [
+          "full",
+          "token_only",
+          "skip"
+        ]
+      },
+      "DurationMode": {
+        "type": "string",
+        "enum": [
+          "full",
+          "skip"
+        ]
+      },
+      "GroupParameterCapability": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/DirectParameterCapability"
+          },
+          {
+            "$ref": "#/components/schemas/IndirectParameterCapability"
+          }
+        ]
+      },
+      "DirectParameterCapability": {
+        "type": "object",
+        "required": [
+          "type"
+        ],
+        "properties": {
+          "type": {
+            "const": "direct"
+          }
+        },
+        "description": "Client-supplied parameter curve that cannot be predicted."
+      },
+      "IndirectParameterCapability": {
+        "type": "object",
+        "required": [
+          "type",
+          "dependsOn",
+          "retakeMode"
+        ],
+        "properties": {
+          "type": {
+            "const": "indirect"
+          },
+          "dependsOn": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Conditioning parameter IDs required for prediction."
+          },
+          "retakeMode": {
+            "$ref": "#/components/schemas/ParameterRetakeMode"
+          }
+        },
+        "description": "Predictable parameter curve that can also be supplied as a condition."
+      },
+      "ParameterRetakeMode": {
+        "type": "string",
+        "enum": [
+          "full",
+          "range"
+        ]
+      },
+      "SingerInfoListResponse": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SingerInfo"
+            }
+          }
+        }
+      },
+      "SingerInfo": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "arch",
+          "group",
+          "defaultLanguage",
+          "archSpecificInfo",
+          "defaultExtra"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Opaque singer identifier within the architecture."
+          },
+          "name": {
+            "type": "string",
+            "description": "Localized singer display name."
+          },
+          "arch": {
+            "type": "string",
+            "description": "Architecture identifier."
+          },
+          "group": {
+            "type": "string",
+            "description": "Group identifier within the architecture."
+          },
+          "defaultLanguage": {
+            "type": "string",
+            "description": "Preferred singing language handle from the group's languages map, or empty string if none is declared."
+          },
+          "archSpecificInfo": {
+            "description": "Architecture-specific properties of this singer. May be any JSON value, including null."
+          },
+          "defaultExtra": {
+            "description": "Default JSON payload for this singer's extra field. May be any JSON value, including null."
+          },
+          "extraSchema": {
+            "type": "object",
+            "description": "Optional self-contained JSON Schema (Draft 2020-12) describing this singer's extra payload for client validation or UI generation."
+          }
+        }
+      },
+      "SingerAvatarResponse": {
+        "type": "object",
+        "required": [
+          "avatarUrl"
+        ],
+        "properties": {
+          "avatarUrl": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uri",
+            "description": "Negotiated avatar image URL, or null if absent."
+          }
+        }
+      },
+      "SingerBackgroundResponse": {
+        "type": "object",
+        "required": [
+          "backgroundUrl"
+        ],
+        "properties": {
+          "backgroundUrl": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uri",
+            "description": "Negotiated background image URL, or null if absent."
+          }
+        }
+      },
+      "SingerDemoAudioListResponse": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SingerDemoAudio"
+            }
+          }
+        }
+      },
+      "SingerDemoAudio": {
+        "type": "object",
+        "required": [
+          "name",
+          "audioUrl"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Localized demo audio title."
+          },
+          "audioUrl": {
+            "type": "string",
+            "format": "uri",
+            "description": "Negotiated demo audio URL."
+          }
+        }
+      },
+      "EnvTagRequest": {
+        "type": "object",
+        "required": [
+          "context"
+        ],
+        "properties": {
+          "context": {
+            "$ref": "#/components/schemas/MultiSingerContext"
+          }
+        }
+      },
+      "EnvTagResponse": {
+        "type": "object",
+        "required": [
+          "output"
+        ],
+        "properties": {
+          "output": {
+            "$ref": "#/components/schemas/EnvTagOutput"
+          }
+        }
+      },
+      "EnvTagOutput": {
+        "type": "object",
+        "required": [
+          "envTag"
+        ],
+        "properties": {
+          "envTag": {
+            "type": "string",
+            "description": "Opaque fingerprint for cache validation of the supplied synthesis context."
+          }
+        }
+      },
+      "PronunciationRequest": {
+        "type": "object",
+        "required": [
+          "context",
+          "input"
+        ],
+        "properties": {
+          "context": {
+            "$ref": "#/components/schemas/SingleSingerContext"
+          },
+          "input": {
+            "$ref": "#/components/schemas/PronunciationInput"
+          }
+        }
+      },
+      "PhonemeRequest": {
+        "type": "object",
+        "required": [
+          "context",
+          "input"
+        ],
+        "properties": {
+          "context": {
+            "$ref": "#/components/schemas/SingleSingerContext"
+          },
+          "input": {
+            "$ref": "#/components/schemas/PhonemeInput"
+          }
+        }
+      },
+      "DurationRequest": {
+        "type": "object",
+        "required": [
+          "context",
+          "input"
+        ],
+        "properties": {
+          "context": {
+            "$ref": "#/components/schemas/MultiSingerContext"
+          },
+          "input": {
+            "$ref": "#/components/schemas/DurationInput"
+          }
+        }
+      },
+      "ParameterRequest": {
+        "type": "object",
+        "required": [
+          "context",
+          "input"
+        ],
+        "properties": {
+          "context": {
+            "$ref": "#/components/schemas/MultiSingerContext"
+          },
+          "input": {
+            "$ref": "#/components/schemas/ParameterInput"
+          }
+        }
+      },
+      "AudioRequest": {
+        "type": "object",
+        "required": [
+          "context",
+          "input"
+        ],
+        "properties": {
+          "context": {
+            "$ref": "#/components/schemas/MultiSingerContext"
+          },
+          "input": {
+            "$ref": "#/components/schemas/AudioInput"
+          },
+          "outputAudio": {
+            "$ref": "#/components/schemas/AudioOutputPreferences"
+          }
+        }
+      },
+      "SingleSingerContext": {
+        "type": "object",
+        "required": [
+          "arch",
+          "singer"
+        ],
+        "properties": {
+          "arch": {
+            "type": "string"
+          },
+          "archExtra": {
+            "description": "Architecture-specific request options. Defaults to ArchitectureMetadata.defaultArchExtra if omitted."
+          },
+          "singer": {
+            "$ref": "#/components/schemas/Singer"
+          }
+        }
+      },
+      "MultiSingerContext": {
+        "type": "object",
+        "required": [
+          "arch",
+          "singers"
+        ],
+        "properties": {
+          "arch": {
+            "type": "string"
+          },
+          "archExtra": {
+            "description": "Architecture-specific request options shared by all sources. Defaults to ArchitectureMetadata.defaultArchExtra if omitted."
+          },
+          "singers": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "$ref": "#/components/schemas/Singer"
+            },
+            "description": "Ordered singer sources. Multiple sources must share one mixable group."
+          }
+        }
+      },
+      "Singer": {
+        "type": "object",
+        "required": [
+          "id"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "extra": {
+            "description": "Singer-specific options. Defaults to SingerInfo.defaultExtra if omitted."
+          }
+        }
+      },
+      "PronunciationInput": {
+        "type": "object",
+        "required": [
+          "notes"
+        ],
+        "properties": {
+          "notes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Lyric"
+            }
+          }
+        }
+      },
+      "Lyric": {
+        "type": "object",
+        "required": [
+          "lyric",
+          "language"
+        ],
+        "properties": {
+          "lyric": {
+            "type": "string"
+          },
+          "language": {
+            "type": "string",
+            "description": "Singing language handle from the group's languages map."
+          }
+        }
+      },
+      "PhonemeInput": {
+        "type": "object",
+        "required": [
+          "notes"
+        ],
+        "properties": {
+          "notes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PronunciationNote"
+            }
+          }
+        }
+      },
+      "PronunciationNote": {
+        "type": "object",
+        "required": [
+          "pronunciation",
+          "language"
+        ],
+        "properties": {
+          "pronunciation": {
+            "type": "string"
+          },
+          "language": {
+            "type": "string",
+            "description": "Singing language handle from the group's languages map."
+          },
+          "syllableSliceStart": {
+            "$ref": "#/components/schemas/SyllableSliceEndpoint",
+            "description": "Inclusive start index in the note's syllable group sequence. Defaults to 0."
+          },
+          "syllableSliceEnd": {
+            "$ref": "#/components/schemas/SyllableSliceEndpoint",
+            "description": "Exclusive end index in the note's syllable group sequence. Defaults to the total group count."
+          }
+        }
+      },
+      "DurationInput": {
+        "type": "object",
+        "required": [
+          "pieceDuration",
+          "notes",
+          "mix"
+        ],
+        "properties": {
+          "pieceDuration": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Total piece duration in seconds."
+          },
+          "notes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DurationNote"
+            }
+          },
+          "mix": {
+            "$ref": "#/components/schemas/MixInput"
+          }
+        }
+      },
+      "DurationNote": {
+        "type": "object",
+        "required": [
+          "position",
+          "cent",
+          "pronunciation",
+          "language",
+          "phonemes",
+          "kind"
+        ],
+        "properties": {
+          "position": {
+            "$ref": "#/components/schemas/NotePosition"
+          },
+          "cent": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 12800,
+            "description": "Note pitch in MIDI cents (0 to 12800)."
+          },
+          "pronunciation": {
+            "type": "string"
+          },
+          "language": {
+            "type": "string",
+            "description": "Singing language handle, or empty string to use the primary singer's defaultLanguage."
+          },
+          "phonemes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DurationInputPhoneme"
+            }
+          },
+          "kind": {
+            "$ref": "#/components/schemas/NoteKind"
+          }
+        }
+      },
+      "NotePosition": {
+        "type": "object",
+        "required": [
+          "gap",
+          "duration"
+        ],
+        "properties": {
+          "gap": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Time in seconds from the end of the previous note (or 0 for the first note) to the start of this note."
+          },
+          "duration": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Note duration in seconds."
+          }
+        }
+      },
+      "DurationInputPhoneme": {
+        "type": "object",
+        "required": [
+          "token",
+          "onset",
+          "language"
+        ],
+        "properties": {
+          "token": {
+            "type": "string"
+          },
+          "onset": {
+            "type": "boolean"
+          },
+          "language": {
+            "type": "string",
+            "description": "Singing language handle, or empty string to inherit the owning note's language."
+          }
+        }
+      },
+      "ParameterInput": {
+        "type": "object",
+        "required": [
+          "pieceDuration",
+          "notes",
+          "mix",
+          "parameters"
+        ],
+        "properties": {
+          "pieceDuration": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Total piece duration in seconds."
+          },
+          "notes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ParameterNote"
+            }
+          },
+          "mix": {
+            "$ref": "#/components/schemas/MixInput"
+          },
+          "parameters": {
+            "$ref": "#/components/schemas/ParameterMap"
+          }
+        }
+      },
+      "ParameterNote": {
+        "type": "object",
+        "required": [
+          "position",
+          "cent",
+          "pronunciation",
+          "language",
+          "phonemes",
+          "kind"
+        ],
+        "properties": {
+          "position": {
+            "$ref": "#/components/schemas/NotePosition"
+          },
+          "cent": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 12800,
+            "description": "Note pitch in MIDI cents (0 to 12800)."
+          },
+          "pronunciation": {
+            "type": "string"
+          },
+          "language": {
+            "type": "string",
+            "description": "Singing language handle, or empty string to use the primary singer's defaultLanguage."
+          },
+          "phonemes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ParameterInputPhoneme"
+            }
+          },
+          "kind": {
+            "$ref": "#/components/schemas/NoteKind"
+          }
+        }
+      },
+      "ParameterInputPhoneme": {
+        "type": "object",
+        "required": [
+          "token",
+          "onset",
+          "language",
+          "start"
+        ],
+        "properties": {
+          "token": {
+            "type": "string"
+          },
+          "onset": {
+            "type": "boolean"
+          },
+          "language": {
+            "type": "string",
+            "description": "Singing language handle, or empty string to inherit the owning note's language."
+          },
+          "start": {
+            "type": "number",
+            "description": "Phoneme start offset in seconds relative to the owning note's start time. May be negative for anticipation."
+          }
+        }
+      },
+      "AudioInput": {
+        "type": "object",
+        "required": [
+          "pieceDuration",
+          "notes",
+          "mix",
+          "parameters"
+        ],
+        "properties": {
+          "pieceDuration": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Total piece duration in seconds."
+          },
+          "notes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ParameterNote"
+            }
+          },
+          "mix": {
+            "$ref": "#/components/schemas/MixInput"
+          },
+          "parameters": {
+            "$ref": "#/components/schemas/AudioParameterMap"
+          }
+        }
+      },
+      "MixInput": {
+        "type": "object",
+        "description": "Per-frame singer mixing weights. For a single singer, weights may be empty. For multiple singers, weights must be nonempty.",
+        "required": [
+          "weights",
+          "sampleRate"
+        ],
+        "properties": {
+          "weights": {
+            "type": "array",
+            "description": "Per-frame weight rows. Each row contains N - 1 values in [0, 1] for singers[0] through singers[N - 2] with sum at most 1. The last singer receives 1 minus the row sum.",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              }
+            }
+          },
+          "sampleRate": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "description": "Sampling rate of the weight rows in Hz."
+          }
+        }
+      },
+      "ParameterMap": {
+        "type": "object",
+        "additionalProperties": {
+          "$ref": "#/components/schemas/Parameter"
+        }
+      },
+      "AudioParameterMap": {
+        "type": "object",
+        "additionalProperties": {
+          "$ref": "#/components/schemas/AudioParameter"
+        }
+      },
+      "Parameter": {
+        "type": "object",
+        "required": [
+          "values",
+          "sampleRate"
+        ],
+        "properties": {
+          "values": {
+            "type": "array",
+            "description": "Normalized sample values in [0, 1]. An empty array substitutes the parameter's defaultValue.",
+            "items": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            }
+          },
+          "sampleRate": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "description": "Sampling rate of values in Hz."
+          },
+          "retake": {
+            "$ref": "#/components/schemas/ParameterRetake"
+          }
+        }
+      },
+      "AudioParameter": {
+        "type": "object",
+        "required": [
+          "sampleRate"
+        ],
+        "properties": {
+          "values": {
+            "type": "array",
+            "description": "Normalized sample values in [0, 1]. Omission or an empty array substitutes the parameter's defaultValue.",
+            "items": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            }
+          },
+          "sampleRate": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "description": "Sampling rate of values in Hz."
+          }
+        }
+      },
+      "ParameterRetake": {
+        "type": "object",
+        "description": "Half-open recomputation range [position, position + length) in frames on the parameter's input sampleRate grid. A length of 0 requests no recomputation.",
+        "required": [
+          "position",
+          "length"
+        ],
+        "properties": {
+          "position": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "length": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "PronunciationResponse": {
+        "type": "object",
+        "required": [
+          "output"
+        ],
+        "properties": {
+          "output": {
+            "$ref": "#/components/schemas/PronunciationOutput"
+          }
+        }
+      },
+      "PronunciationOutput": {
+        "type": "object",
+        "required": [
+          "notes"
+        ],
+        "properties": {
+          "notes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Pronunciation"
+            }
+          }
+        }
+      },
+      "Pronunciation": {
+        "type": "object",
+        "required": [
+          "pronunciation",
+          "candidates"
+        ],
+        "properties": {
+          "pronunciation": {
+            "type": "string"
+          },
+          "candidates": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "PhonemeResponse": {
+        "type": "object",
+        "required": [
+          "output"
+        ],
+        "properties": {
+          "output": {
+            "$ref": "#/components/schemas/PhonemeOutput"
+          }
+        }
+      },
+      "PhonemeOutput": {
+        "type": "object",
+        "required": [
+          "notes"
+        ],
+        "properties": {
+          "notes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PhonemeNote"
+            }
+          }
+        }
+      },
+      "PhonemeNote": {
+        "type": "object",
+        "required": [
+          "phonemes"
+        ],
+        "properties": {
+          "phonemes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Phoneme"
+            }
+          }
+        }
+      },
+      "Phoneme": {
+        "type": "object",
+        "required": [
+          "token",
+          "onset"
+        ],
+        "properties": {
+          "token": {
+            "type": "string"
+          },
+          "onset": {
+            "type": "boolean"
+          }
+        }
+      },
+      "DurationResponse": {
+        "type": "object",
+        "required": [
+          "output"
+        ],
+        "properties": {
+          "output": {
+            "$ref": "#/components/schemas/DurationOutput"
+          }
+        }
+      },
+      "DurationOutput": {
+        "type": "object",
+        "required": [
+          "notes"
+        ],
+        "properties": {
+          "notes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DurationOutputNote"
+            }
+          }
+        }
+      },
+      "DurationOutputNote": {
+        "type": "object",
+        "required": [
+          "phonemes"
+        ],
+        "properties": {
+          "phonemes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DurationOutputPhoneme"
+            }
+          }
+        }
+      },
+      "DurationOutputPhoneme": {
+        "type": "object",
+        "required": [
+          "start"
+        ],
+        "properties": {
+          "start": {
+            "type": "number",
+            "description": "Phoneme start offset in seconds relative to the owning note's start time."
+          }
+        }
+      },
+      "ParameterResponse": {
+        "type": "object",
+        "required": [
+          "output"
+        ],
+        "properties": {
+          "output": {
+            "$ref": "#/components/schemas/ParameterOutput"
+          }
+        }
+      },
+      "ParameterOutput": {
+        "type": "object",
+        "required": [
+          "parameters"
+        ],
+        "properties": {
+          "parameters": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/ParameterOutputParameter"
+            }
+          }
+        }
+      },
+      "ParameterOutputParameter": {
+        "type": "object",
+        "required": [
+          "values",
+          "sampleRate"
+        ],
+        "properties": {
+          "values": {
+            "type": "array",
+            "description": "Normalized predicted sample values in [0, 1].",
+            "items": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            }
+          },
+          "sampleRate": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "description": "Sampling rate of values in Hz."
+          }
+        }
+      },
+      "AudioResponse": {
+        "type": "object",
+        "required": [
+          "output"
+        ],
+        "properties": {
+          "output": {
+            "$ref": "#/components/schemas/AudioOutput"
+          }
+        }
+      },
+      "AudioOutput": {
+        "type": "object",
+        "required": [
+          "audioUrl"
+        ],
+        "properties": {
+          "audioUrl": {
+            "type": "string",
+            "format": "uri",
+            "description": "URL of the generated audio resource."
+          }
+        }
+      },
+      "ExtractorList": {
+        "type": "object",
+        "required": [
+          "note",
+          "tempo",
+          "pitch",
+          "separation"
+        ],
+        "properties": {
+          "note": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExtractorInfo"
+            }
+          },
+          "tempo": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExtractorInfo"
+            }
+          },
+          "pitch": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExtractorInfo"
+            }
+          },
+          "separation": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SeparationExtractorInfo"
+            }
+          }
+        }
+      },
+      "ExtractorInfo": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "inputAudio"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Opaque extractor identifier within its capability."
+          },
+          "name": {
+            "type": "string",
+            "description": "Localized extractor display name."
+          },
+          "inputAudio": {
+            "$ref": "#/components/schemas/AudioInputCapabilities"
+          }
+        }
+      },
+      "SeparationExtractorInfo": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/ExtractorInfo"
+          },
+          {
+            "type": "object",
+            "required": [
+              "tracks"
+            ],
+            "properties": {
+              "tracks": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/SeparationTrackInfo"
+                },
+                "description": "Output tracks in the order produced by separation."
+              },
+              "outputAudio": {
+                "$ref": "#/components/schemas/AudioOutputCapabilities"
+              }
+            }
+          }
+        ]
+      },
+      "SeparationTrackInfo": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Stable non-localized track identifier."
+          }
+        }
+      },
+      "NoteExtractionRequest": {
+        "$ref": "#/components/schemas/ExtractionRequest"
+      },
+      "TempoExtractionRequest": {
+        "$ref": "#/components/schemas/ExtractionRequest"
+      },
+      "PitchExtractionRequest": {
+        "$ref": "#/components/schemas/ExtractionRequest"
+      },
+      "SeparationExtractionRequest": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/ExtractionRequest"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "outputAudio": {
+                "$ref": "#/components/schemas/AudioOutputPreferences"
+              }
+            }
+          }
+        ]
+      },
+      "ExtractionRequest": {
+        "type": "object",
+        "required": [
+          "extractor",
+          "input"
+        ],
+        "properties": {
+          "extractor": {
+            "type": "string",
+            "description": "Opaque identifier of an extractor for the requested capability."
+          },
+          "input": {
+            "$ref": "#/components/schemas/ExtractionInput"
+          }
+        }
+      },
+      "ExtractionInput": {
+        "type": "object",
+        "required": [
+          "audioUrl"
+        ],
+        "properties": {
+          "audioUrl": {
+            "type": "string",
+            "format": "uri",
+            "description": "URL of the input audio to analyze."
+          }
+        }
+      },
+      "NoteExtractionResponse": {
+        "type": "object",
+        "required": [
+          "output"
+        ],
+        "properties": {
+          "output": {
+            "$ref": "#/components/schemas/NoteExtractionOutput"
+          }
+        }
+      },
+      "NoteExtractionOutput": {
+        "type": "object",
+        "required": [
+          "notes"
+        ],
+        "properties": {
+          "notes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExtractedNote"
+            }
+          }
+        }
+      },
+      "ExtractedNote": {
+        "type": "object",
+        "required": [
+          "position",
+          "cent"
+        ],
+        "properties": {
+          "position": {
+            "$ref": "#/components/schemas/NotePosition"
+          },
+          "cent": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 12800,
+            "description": "Extracted note pitch in MIDI cents (0 to 12800)."
+          }
+        }
+      },
+      "TempoExtractionResponse": {
+        "type": "object",
+        "required": [
+          "output"
+        ],
+        "properties": {
+          "output": {
+            "$ref": "#/components/schemas/TempoExtractionOutput"
+          }
+        }
+      },
+      "TempoExtractionOutput": {
+        "type": "object",
+        "required": [
+          "beats"
+        ],
+        "properties": {
+          "beats": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExtractedBeat"
+            }
+          }
+        }
+      },
+      "ExtractedBeat": {
+        "type": "object",
+        "required": [
+          "position",
+          "downbeat"
+        ],
+        "properties": {
+          "position": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Beat time in seconds from the start of the input audio."
+          },
+          "downbeat": {
+            "type": "boolean"
+          }
+        }
+      },
+      "PitchExtractionResponse": {
+        "type": "object",
+        "required": [
+          "output"
+        ],
+        "properties": {
+          "output": {
+            "$ref": "#/components/schemas/PitchExtractionOutput"
+          }
+        }
+      },
+      "PitchExtractionOutput": {
+        "type": "object",
+        "required": [
+          "segments",
+          "sampleRate"
+        ],
+        "properties": {
+          "segments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PitchExtractionSegment"
+            }
+          },
+          "sampleRate": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "description": "Pitch frame sampling rate in Hz."
+          }
+        }
+      },
+      "PitchExtractionSegment": {
+        "type": "object",
+        "required": [
+          "gap",
+          "pitch"
+        ],
+        "properties": {
+          "gap": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Number of unvoiced frames preceding this segment at output.sampleRate."
+          },
+          "pitch": {
+            "type": "array",
+            "minItems": 1,
+            "description": "Voiced pitch values in MIDI cents (0 to 12800).",
+            "items": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 12800
+            }
+          }
+        }
+      },
+      "SeparationExtractionResponse": {
+        "type": "object",
+        "required": [
+          "output"
+        ],
+        "properties": {
+          "output": {
+            "$ref": "#/components/schemas/SeparationExtractionOutput"
+          }
+        }
+      },
+      "SeparationExtractionOutput": {
+        "type": "object",
+        "required": [
+          "tracks"
+        ],
+        "properties": {
+          "tracks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SeparationTrack"
+            }
+          }
+        }
+      },
+      "SeparationTrack": {
+        "type": "object",
+        "required": [
+          "name",
+          "audioUrl"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "audioUrl": {
+            "type": "string",
+            "format": "uri",
+            "description": "URL of the separated track audio."
+          }
+        }
+      },
+      "AST": {
+        "description": "Expression tree representing a numeric literal or operator application. Relational and boolean operators treat nonzero values as true and zero as false, and yield 1 for true and 0 for false.",
+        "oneOf": [
+          {
+            "type": "number"
+          },
+          {
+            "type": "object",
+            "required": [
+              "operator",
+              "operands"
+            ],
+            "properties": {
+              "operator": {
+                "type": "string"
+              },
+              "operands": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/AST"
+                }
+              }
+            },
+            "additionalProperties": false,
+            "oneOf": [
+              {
+                "properties": {
+                  "operator": {
+                    "enum": [
+                      "x",
+                      "e",
+                      "pi"
+                    ]
+                  },
+                  "operands": {
+                    "minItems": 0,
+                    "maxItems": 0
+                  }
+                }
+              },
+              {
+                "properties": {
+                  "operator": {
+                    "enum": [
+                      "+",
+                      "*",
+                      "hypot",
+                      "max",
+                      "min"
+                    ]
+                  },
+                  "operands": {
+                    "minItems": 1
+                  }
+                }
+              },
+              {
+                "properties": {
+                  "operator": {
+                    "enum": [
+                      "-",
+                      "/",
+                      "%",
+                      "pow",
+                      ">",
+                      "<",
+                      ">=",
+                      "<=",
+                      "==",
+                      "!=",
+                      "||",
+                      "&&"
+                    ]
+                  },
+                  "operands": {
+                    "minItems": 2,
+                    "maxItems": 2
+                  }
+                }
+              },
+              {
+                "properties": {
+                  "operator": {
+                    "enum": [
+                      "abs",
+                      "acos",
+                      "acosh",
+                      "asin",
+                      "asinh",
+                      "atan",
+                      "atanh",
+                      "ceil",
+                      "cos",
+                      "cosh",
+                      "exp",
+                      "floor",
+                      "ln",
+                      "log",
+                      "round",
+                      "sign",
+                      "sin",
+                      "sinh",
+                      "sqrt",
+                      "tan",
+                      "tanh",
+                      "trunc",
+                      "!"
+                    ]
+                  },
+                  "operands": {
+                    "minItems": 1,
+                    "maxItems": 1
+                  }
+                }
+              },
+              {
+                "properties": {
+                  "operator": {
+                    "enum": [
+                      "if"
+                    ]
+                  },
+                  "operands": {
+                    "minItems": 3,
+                    "maxItems": 3
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "SyllableSliceEndpoint": {
+        "type": [
+          "integer",
+          "null"
+        ],
+        "default": null,
+        "description": "Signed syllable group boundary index clamped to [0, M]. Negative values add M. Omission or null selects the field default."
+      },
+      "NoteKind": {
+        "type": "string",
+        "enum": [
+          "normal",
+          "slur"
+        ],
+        "description": "normal starts a pronunciation at this note. slur continues the preceding note without new phonemes and requires gap=0."
+      }
+    }
+  }
+}

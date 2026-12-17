@@ -3,11 +3,12 @@
 #include <algorithm>
 #include <atomic>
 #include <cmath>
+#include <cstdint>
 
 #include <dr_wav.h>
-#include <stdcorelib/str.h>
 
 #include <dsspcodecutil/codecutil.h>
+#include <dsspmedia/Negotiation.h>
 #include <dsspmedia/Wave.h>
 #include <dsspresource/TaskProgress.h>
 
@@ -81,12 +82,20 @@ namespace dssp::extraction {
         drogon::async_run([request, input = std::move(input)]() mutable -> drogon::Task<> {
             if (!(co_await background(request)))
                 co_return;
-            if (!input.acceptableSchemes.empty() && std::ranges::none_of(input.acceptableSchemes, [](const auto &value) { return stdc::str::equals_insensitive(value, "data"); })) {
-                request->finish(fail<ExtractionErrors>(InvalidInputError(request->locale.text("extraction.separation_scheme_unacceptable", "acceptableSchemes does not accept the separated audio scheme data"))));
+            if (!media::acceptsScheme(input.acceptableSchemes, "data")) {
+                request->finish(fail<ExtractionErrors>(InvalidInputError(InputErrorCategory::UnsupportedOutputMedia, request->locale.text("extraction.separation_scheme_unacceptable", "acceptableSchemes does not accept the separated audio scheme data"))));
                 co_return;
             }
-            if (!input.acceptableFormats.empty() && std::ranges::none_of(input.acceptableFormats, [](const auto &value) { return stdc::str::equals_insensitive(value, "audio/wav"); })) {
-                request->finish(fail<ExtractionErrors>(InvalidInputError(request->locale.text("extraction.separation_format_unacceptable", "acceptableFormats does not accept the separated audio format audio/wav"))));
+            if (!media::acceptsMediaType(input.acceptableFormats, "audio/wav; codecs=3")) {
+                request->finish(fail<ExtractionErrors>(InvalidInputError(InputErrorCategory::UnsupportedOutputMedia, request->locale.text("extraction.separation_format_unacceptable", "acceptableFormats does not accept the separated audio format audio/wav; codecs=3"))));
+                co_return;
+            }
+            if (!media::acceptsSampleRate(input.acceptableSampleRates, static_cast<std::uint32_t>(request->record.sampleRate))) {
+                request->finish(fail<ExtractionErrors>(InvalidInputError(InputErrorCategory::UnsupportedOutputMedia, request->locale.text("extraction.separation_sample_rate_unacceptable", "acceptableSampleRates does not accept the separated audio sample rate {0}", std::to_string(request->record.sampleRate)))));
+                co_return;
+            }
+            if (!media::acceptsChannelCount(input.acceptableChannelCounts, static_cast<std::uint32_t>(request->record.channelCount))) {
+                request->finish(fail<ExtractionErrors>(InvalidInputError(InputErrorCategory::UnsupportedOutputMedia, request->locale.text("extraction.separation_channel_count_unacceptable", "acceptableChannelCounts does not accept the separated audio channel count {0}", std::to_string(request->record.channelCount)))));
                 co_return;
             }
 
@@ -98,17 +107,17 @@ namespace dssp::extraction {
             }
             if (!audio) {
                 if (audio.error().get_if<media::InvalidMediaError>())
-                    request->finish(fail<ExtractionErrors>(InvalidInputError(request->locale.text("extraction.separation_audio_invalid", "Invalid separation audio: {0}", audio.error().asError().message()), audio.error().asError().clone())));
+                    request->finish(fail<ExtractionErrors>(InvalidInputError(InputErrorCategory::UnsupportedInputMedia, request->locale.text("extraction.separation_audio_invalid", "Invalid separation audio: {0}", audio.error().asError().message()), audio.error().asError().clone())));
                 else
                     request->finish(fail<ExtractionErrors>(OperationError(request->locale.text("extraction.separation_audio_decode_failed", "Cannot decode separation audio"), audio.error().asError().clone())));
                 co_return;
             }
             if (audio->sampleRate != request->record.sampleRate || audio->channelCount != request->record.channelCount) {
-                request->finish(fail<ExtractionErrors>(InvalidInputError(request->locale.text("extraction.separation_audio_requirements_mismatch", "Extractor {0} requires {1} Hz, {2} channel audio", request->record.id, std::to_string(request->record.sampleRate), std::to_string(request->record.channelCount)))));
+                request->finish(fail<ExtractionErrors>(InvalidInputError(InputErrorCategory::UnsupportedInputMedia, request->locale.text("extraction.separation_audio_requirements_mismatch", "Extractor {0} requires {1} Hz, {2} channel audio", request->record.id, std::to_string(request->record.sampleRate), std::to_string(request->record.channelCount)))));
                 co_return;
             }
             if (audio->samples.size() > media::maximumWaveSampleCount) {
-                request->finish(fail<ExtractionErrors>(InvalidInputError(request->locale.text("extraction.separation_wav_size_exceeded", "Separation audio exceeds the float32 RIFF WAV output limit"))));
+                request->finish(fail<ExtractionErrors>(InvalidInputError(InputErrorCategory::LimitExceeded, request->locale.text("extraction.separation_wav_size_exceeded", "Separation audio exceeds the float32 RIFF WAV output limit"))));
                 co_return;
             }
 

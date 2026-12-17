@@ -209,9 +209,10 @@ namespace dssp::tests {
         api_v1::ExtractionController controller(std::make_shared<http::RequestLifetimeRegistry>(), m_service);
         auto request = drogon::HttpRequest::newHttpRequest();
         request->addHeader("accept-language", "zh-CN");
+        request->setQueryParameter("id", Id);
         drogon::HttpResponsePtr listResponse, metadataResponse;
         controller.extractors(request, [&](const auto &response) { listResponse = response; });
-        controller.separationExtractor(request, [&](const auto &response) { metadataResponse = response; }, Id);
+        controller.separationExtractor(request, [&](const auto &response) { metadataResponse = response; });
 
         ASSERT_NE(listResponse, nullptr);
         ASSERT_NE(metadataResponse, nullptr);
@@ -222,9 +223,20 @@ namespace dssp::tests {
 
         const auto &json = *metadataResponse->getJsonObject();
         EXPECT_EQ((*listResponse->getJsonObject())["separation"][0], json);
-        EXPECT_EQ(json.getMemberNames(), (std::vector<std::string>{"acceptableAudioSampleRates", "acceptableFormats", "acceptableSchemes", "id", "name", "preferredAudioSampleRate", "tracks"}));
+        EXPECT_EQ(json.getMemberNames(), (std::vector<std::string>{"id", "inputAudio", "name", "outputAudio", "tracks"}));
         EXPECT_EQ(json["id"].asString(), Id);
-        EXPECT_EQ(json["preferredAudioSampleRate"].asUInt(), 44100);
+        EXPECT_EQ(json["inputAudio"]["preferredSampleRate"].asUInt(), 44100U);
+        EXPECT_EQ(json["inputAudio"]["preferredChannelCount"].asUInt(), 2U);
+        EXPECT_EQ(json["inputAudio"]["acceptableFormats"][0].asString(), "audio/wav");
+        EXPECT_EQ(json["inputAudio"]["acceptableSchemes"][0].asString(), "data");
+        EXPECT_EQ(json["inputAudio"]["acceptableSampleRates"][0].asUInt(), 44100U);
+        EXPECT_EQ(json["inputAudio"]["acceptableChannelCounts"][0].asUInt(), 2U);
+        EXPECT_EQ(json["outputAudio"]["nativeSampleRate"].asUInt(), 44100U);
+        EXPECT_EQ(json["outputAudio"]["nativeChannelCount"].asUInt(), 2U);
+        EXPECT_EQ(json["outputAudio"]["supportedFormats"][0].asString(), "audio/wav; codecs=3");
+        EXPECT_EQ(json["outputAudio"]["supportedSchemes"][0].asString(), "data");
+        EXPECT_EQ(json["outputAudio"]["supportedSampleRates"][0].asUInt(), 44100U);
+        EXPECT_EQ(json["outputAudio"]["supportedChannelCounts"][0].asUInt(), 2U);
         ASSERT_TRUE(json["tracks"].isArray());
         ASSERT_EQ(json["tracks"].size(), info.tracks.size());
         for (Json::ArrayIndex i = 0; i < json["tracks"].size(); ++i) {
@@ -316,14 +328,20 @@ namespace dssp::tests {
             body["extractor"] = Id;
             body["input"]["audioUrl"] = wave();
             if (variant != 0) {
-                body["acceptableFormats"] = Json::Value(Json::arrayValue);
-                body["acceptableSchemes"] = Json::Value(Json::arrayValue);
+                body["outputAudio"]["acceptableFormats"] = Json::Value(Json::arrayValue);
+                body["outputAudio"]["acceptableSchemes"] = Json::Value(Json::arrayValue);
+                body["outputAudio"]["acceptableSampleRates"] = Json::Value(Json::arrayValue);
+                body["outputAudio"]["acceptableChannelCounts"] = Json::Value(Json::arrayValue);
             }
             if (variant == 2) {
-                body["acceptableFormats"].append("audio/flac");
-                body["acceptableFormats"].append("Audio/WAV");
-                body["acceptableSchemes"].append("https");
-                body["acceptableSchemes"].append("DATA");
+                body["outputAudio"]["acceptableFormats"].append("audio/flac");
+                body["outputAudio"]["acceptableFormats"].append("Audio/WAV; codecs=3");
+                body["outputAudio"]["acceptableSchemes"].append("https");
+                body["outputAudio"]["acceptableSchemes"].append("DATA");
+                body["outputAudio"]["acceptableSampleRates"].append(48000);
+                body["outputAudio"]["acceptableSampleRates"].append(44100);
+                body["outputAudio"]["acceptableChannelCounts"].append(1);
+                body["outputAudio"]["acceptableChannelCounts"].append(2);
             }
 
             auto promise = std::make_shared<std::promise<drogon::HttpResponsePtr>>();
@@ -353,13 +371,21 @@ namespace dssp::tests {
         start();
         api_v1::ExtractionController controller(std::make_shared<http::RequestLifetimeRegistry>(), m_service);
 
-        for (const auto field : {"acceptableFormats", "acceptableSchemes"}) {
+        for (const auto field : {"acceptableFormats", "acceptableSchemes", "acceptableSampleRates", "acceptableChannelCounts"}) {
             SCOPED_TRACE(field);
             Json::Value body;
             body["extractor"] = Id;
             body["input"]["audioUrl"] = "data:audio/wav;base64,broken";
-            body[field] = Json::Value(Json::arrayValue);
-            body[field].append(std::string_view(field) == "acceptableFormats" ? "audio/flac" : "https");
+            body["outputAudio"][field] = Json::Value(Json::arrayValue);
+            if (std::string_view(field) == "acceptableFormats") {
+                body["outputAudio"][field].append("audio/wav; codecs=1");
+            } else if (std::string_view(field) == "acceptableSchemes") {
+                body["outputAudio"][field].append("https");
+            } else if (std::string_view(field) == "acceptableSampleRates") {
+                body["outputAudio"][field].append(48000);
+            } else {
+                body["outputAudio"][field].append(1);
+            }
 
             auto promise = std::make_shared<std::promise<drogon::HttpResponsePtr>>();
             auto future = promise->get_future();
@@ -370,6 +396,7 @@ namespace dssp::tests {
             ASSERT_EQ(response->statusCode(), drogon::k422UnprocessableEntity) << response->body();
             const auto json = response->getJsonObject();
             ASSERT_NE(json, nullptr);
+            EXPECT_EQ((*json)["type"].asString(), "urn:dssp:error:unsupported-output-media");
             EXPECT_TRUE((*json)["detail"].asString().starts_with(std::string(field) + " does not accept the separated audio"));
         }
 

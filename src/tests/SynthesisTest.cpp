@@ -191,7 +191,19 @@ namespace dssp::tests {
         input.media.acceptableFormats = {"audio/flac"};
         result = await<arch::AudioOutput>([&](auto callback) { m_implementation->audio(input, {}, std::move(callback)); });
         ASSERT_FALSE(result);
-        EXPECT_NE(result.error().get_if<arch::InvalidInputError>(), nullptr);
+        ASSERT_NE(result.error().get_if<arch::InvalidInputError>(), nullptr);
+        EXPECT_EQ(result.error().get_if<arch::InvalidInputError>()->category(), arch::InputErrorCategory::UnsupportedOutputMedia);
+        input.media.acceptableFormats = {"audio/wav; codecs=1"};
+        result = await<arch::AudioOutput>([&](auto callback) { m_implementation->audio(input, {}, std::move(callback)); });
+        ASSERT_FALSE(result);
+        ASSERT_NE(result.error().get_if<arch::InvalidInputError>(), nullptr);
+        EXPECT_EQ(result.error().get_if<arch::InvalidInputError>()->category(), arch::InputErrorCategory::UnsupportedOutputMedia);
+        input.media.acceptableFormats = {"audio/wav; codecs=3"};
+        input.media.acceptableChannelCounts = {2};
+        result = await<arch::AudioOutput>([&](auto callback) { m_implementation->audio(input, {}, std::move(callback)); });
+        ASSERT_FALSE(result);
+        ASSERT_NE(result.error().get_if<arch::InvalidInputError>(), nullptr);
+        EXPECT_EQ(result.error().get_if<arch::InvalidInputError>()->category(), arch::InputErrorCategory::UnsupportedOutputMedia);
     }
 
     TEST_F(SynthesisTest, ExcessiveAudioDurationIsAnInputErrorBeforeLoadingModels) {
@@ -322,22 +334,28 @@ namespace dssp::tests {
         const auto tag = m_implementation->envTag(m_context);
         ASSERT_TRUE(tag);
         EXPECT_TRUE(tag->starts_with("ds1."));
+        auto omittedContext = m_context;
+        omittedContext.archExtra.reset();
+        omittedContext.singers[0].extra.reset();
+        const auto omittedTag = m_implementation->envTag(omittedContext);
+        ASSERT_TRUE(omittedTag);
+        EXPECT_EQ(*tag, *omittedTag);
         auto emptySteps = m_context;
-        emptySteps.archExtra["steps"] = Json::Value(Json::objectValue);
+        (*emptySteps.archExtra)["steps"] = Json::Value(Json::objectValue);
         const auto emptyStepsTag = m_implementation->envTag(emptySteps);
         ASSERT_TRUE(emptyStepsTag);
         EXPECT_EQ(*tag, *emptyStepsTag);
         auto explicitDefaults = m_context;
-        for (const auto stage : {"pitch", "variance", "acoustic"}) explicitDefaults.archExtra["steps"][stage] = 20;
-        explicitDefaults.archExtra["depth"] = 1;
-        explicitDefaults.singers[0].extra["speaker"] = "";
+        for (const auto stage : {"pitch", "variance", "acoustic"}) (*explicitDefaults.archExtra)["steps"][stage] = 20;
+        (*explicitDefaults.archExtra)["depth"] = 1;
+        (*explicitDefaults.singers[0].extra)["speaker"] = "";
         const auto same = m_implementation->envTag(explicitDefaults);
         ASSERT_TRUE(same);
         EXPECT_EQ(*tag, *same);
         std::vector<std::string> changedTags;
         for (const auto stage : {"pitch", "variance", "acoustic"}) {
             auto changedContext = explicitDefaults;
-            changedContext.archExtra["steps"][stage] = 21;
+            (*changedContext.archExtra)["steps"][stage] = 21;
             const auto changed = m_implementation->envTag(changedContext);
             ASSERT_TRUE(changed);
             EXPECT_NE(*tag, *changed);

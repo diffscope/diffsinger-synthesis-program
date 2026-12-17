@@ -12,6 +12,7 @@
 #include <stdcorelib/support/logging.h>
 
 #include <dsspcodecutil/codecutil.h>
+#include <dsspmedia/Wave.h>
 
 namespace dssp::media {
     namespace {
@@ -126,7 +127,16 @@ namespace dssp::media {
                 log.stdcTrace("Media resource %1: type=%2, bytes=%3", stdc::path::to_utf8(path), *type, bytes->size());
             }
 
-            return Resource{*type, "data:" + *type + ";base64," + std::string(encoded.begin(), encoded.end())};
+            Resource result{*type, "data:" + *type + ";base64," + std::string(encoded.begin(), encoded.end())};
+            if (kind == Kind::Audio && (*type == "audio/wav" || *type == "audio/x-wav")) {
+                if (const auto info = inspectWave(*bytes)) {
+                    result.codec = info->codec;
+                    result.sampleRate = info->sampleRate;
+                    result.channelCount = info->channelCount;
+                }
+            }
+
+            return result;
         } catch (const std::exception &error) {
             return std::unexpected{MediaError("Media resource read failed", std::make_shared<const ExternalError>(error.what(), NativeDiagnostic{"filesystem/libmagic", "read media resource", "exception"}))};
         }
